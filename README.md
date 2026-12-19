@@ -34,7 +34,7 @@
 ┌─ Workers 应用(OpenNext,main 应用)──────────────┐      ┌─ Agent Worker(agent-worker/)────────┐
 │ Next.js 15.5.2 + React 19(edge)     │      │ Workers + Durable Objects(SQLite)   │
 │ ├─ 首页 / 登录 / 登出(NextAuth)      │      │ ├─ ChatAgent extends AIChatAgent     │
-│ ├─ /chat 页面(edge SSR)              │      │ │   ├─ Workers AI(llama-4-scout)     │
+│ ├─ /chat 页面(RSC)              │      │ │   ├─ Workers AI(GLM-4.7-Flash)     │
 │ │   auth() → 签发 HMAC token ────────┼─WS──→│ │   ├─ 服务端工具(天气)              │
 │ │   (token 经 query 传 WebSocket)    │ CORS │ │   ├─ 客户端工具(读浏览器时区)      │
 │ └─ D1:用户 / 会话 / OAuth 账户       │      │ │   └─ 审批工具(大数字计算)          │
@@ -139,7 +139,7 @@ bun run dev                # http://localhost:8787
 | Worker 生产环境(secret) | `AUTH_SECRET` / `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | 同本地 | ✅ |
 | Worker 生产环境(secret) | `AGENT_URL` | Agent Worker 生产地址(建议自定义域名,如 `https://agent-cf-stack.你的域名`) | ✅ |
 | Worker 生产环境(secret) | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | GitHub OAuth(**可选**,配置后登录页自动出现 GitHub 按钮) | ❌ |
-| 两处 `AUTH_SECRET` | 与对方相同值(⚠️ 主应用与 Agent Worker 必须一致,否则令牌验签失败) | ✅ |
+| 根与 agent-worker 的 `AUTH_SECRET` | 相同值 | ⚠️ 必须一致,否则 HMAC 令牌验签失败 | ✅ |
 | `agent-worker/wrangler.jsonc` | `MODEL` | Workers AI 模型名,可随时改 | 默认已配 |
 
 ## 登录与注册(核心功能)
@@ -211,7 +211,7 @@ bun run db:studio:dev      # 打开 Drizzle Studio 查看本地库
 > 也可以用 wrangler 直接对远程库执行 SQL:
 > `bunx wrangler d1 execute <数据库名> --remote --file=drizzle/0000_setup.sql -y`
 
-> ⚠️ Windows 注意事项(本仓库已修复,升级模板者留意):`drizzle.config.ts` 中本地库定位逻辑必须 ① 把路径转成 `file://` URL(libsql 不接受 `D:\` 裸路径);② 只扫描 `.wrangler/state/v3/d1` 目录并排除 `metadata.sqlite`(否则会误把迁移写进 miniflare 的缓存元数据库)。另外**修改 wrangler.toml 的 database_id 后,本地 sqlite 文件会按新 id 重新创建**,需要重新对本地库执行迁移。
+> ⚠️ Windows 注意事项(本仓库已修复,升级模板者留意):`drizzle.config.ts` 中本地库定位逻辑必须 ① 把路径转成 `file://` URL(libsql 不接受 `D:\` 裸路径);② 只扫描 `.wrangler/state/v3/d1` 目录并排除 `metadata.sqlite`(否则会误把迁移写进 miniflare 的缓存元数据库)。另外**修改 wrangler.jsonc 的 database_id 后,本地 sqlite 文件会按新 id 重新创建**,需要重新对本地库执行迁移。
 
 ---
 
@@ -231,12 +231,12 @@ bun run db:studio:dev      # 打开 Drizzle Studio 查看本地库
 
 - `durable_objects` + `migrations.new_sqlite_classes`:**必须用 SQLite 后端**——这是免费计划唯一支持的 DO 存储(KV 后端需要付费计划)
 - `ai` binding:Workers AI,无需任何 API key
-- `vars.MODEL`:默认 `@cf/meta/llama-4-scout-17b-16e-instruct`,可换成 `@cf/zai-org/glm-4.7-flash`(更省 Neurons)
+- `vars.MODEL`:默认 `@cf/zai-org/glm-4.7-flash`(省 Neurons;llama-4-scout 在 Workers AI 流式输出存在逐词重复问题,勿改回)
 
 ### 鉴权流程
 
 ```
-/chat (edge SSR)                     agent-worker fetch()
+/chat (RSC)                          agent-worker fetch()
 auth() 得到 userId                      │
    │ signAgentToken(userId, AUTH_SECRET)│
    ▼                                   ▼
@@ -264,7 +264,7 @@ bunx wrangler deploy                                     # → https://<name>.<s
 echo "<你的AUTH_SECRET>" | bunx wrangler secret put AUTH_SECRET
 
 # ② 创建 D1 并迁移(若还没有)
-bunx wrangler d1 create cloudflare-saas-stack-db          # 记下 database_id 填入根 wrangler.toml
+bunx wrangler d1 create cloudflare-saas-stack-db          # 记下 database_id 填入根 wrangler.jsonc
 bunx wrangler d1 execute cloudflare-saas-stack-db --remote --file=drizzle/0000_setup.sql -y
 
 # ③ 为主应用 Worker 设置 secrets
@@ -278,9 +278,10 @@ echo "<AgentWorkerURL>" | bunx wrangler secret put AGENT_URL
 
 # ④ 构建并部署(OpenNext:纯 next build + 官方适配器,无 vercel)
 bun run deploy
+```
 
-部署顺序很重要:**Agent Worker 先上**(拿到 URL)→ Pages 后上(`AGENT_URL` 指向它)。
-别忘了在 Google 控制台补上生产域名的 origins / redirect URIs。
+部署顺序很重要:**Agent Worker 先上**(拿到 URL)→ 主应用后上(`AGENT_URL` 指向它)。
+别忘了在 Google / GitHub 控制台补上生产域名的 origins / redirect URIs(见「登录与注册」)。
 
 ---
 
@@ -322,7 +323,7 @@ bun run deploy
 │   ├── app/
 │   │   ├── page.tsx              # 首页(登录/登出 + 用户计数 + AI Chat 入口)
 │   │   ├── chat/                 # 🤖 AI 聊天页
-│   │   │   ├── page.tsx          #   edge SSR:auth() → 签发 HMAC token
+│   │   │   ├── page.tsx          #   RSC:auth() → 签发 HMAC token
 │   │   │   └── chat-client.tsx   #   useAgent + useAgentChat + 审批 UI
 │   │   └── api/
 │   │       ├── [...nextauth]/    # NextAuth 认证路由
@@ -353,8 +354,8 @@ bun run deploy
 **Q:`wrangler deploy` 报 Node 版本要求?**
 wrangler 4.173+ 要求 Node ≥ 22.19。本仓库锁定 wrangler **4.172.0**(支持 ≥22.12)。升级 Node 后可自行解除锁定。
 
-**Q:Windows 下 `pages:build` 很慢或无输出?**
-vercel CLI 在 Windows 上官方声明不可靠(next-on-pages 会打印警告)。构建可能在静默执行——看 `.vercel/output/static` 是否生成;失败时建议 WSL 内构建,或用 CI(如 GitHub Actions)。
+**Q:构建很慢或卡住?**
+先确认没有遗留的 `next dev` 进程在同时运行(会与生产构建并发写 `.next` 导致假死)。迁移 OpenNext 后构建约为 20~60 秒,正常情况下不会再有卡住的问题。
 
 **Q:登录报错 `MissingSecret`?**
 本地缺 `.dev.vars` / `.env.local` 里的 `AUTH_SECRET`;生产缺 Worker secret。
@@ -362,7 +363,7 @@ vercel CLI 在 Windows 上官方声明不可靠(next-on-pages 会打印警告)�
 **Q:聊天连不上(前端报连接失败)?**
 检查三件事:`AGENT_URL` 是否指向正确的 Worker 地址、两端 `AUTH_SECRET` 是否一致、Worker 是否已部署(`wrangler tail` 看日志)。
 
-**Q:本地改了 wrangler.toml 的 database_id 后本地库空了?**
+**Q:本地改了 wrangler.jsonc 的 database_id 后本地库空了?**
 正常现象——miniflare 按 database_id 哈希存本地 sqlite。重新执行 `bunx wrangler d1 execute DATABASE --local --file=drizzle/0000_setup.sql --yes` 即可。
 
 ---
