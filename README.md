@@ -2,7 +2,7 @@
 
 **_在 Cloudflare 上构建、部署可扩展的 SaaS 产品 + 个人 AI Agent,全链路可运行在免费计划。_**
 
-这是一个"电池全含"的全栈启动模板:Next.js(App Router)前端 + Cloudflare Workers 托管(@opennextjs/cloudflare 官方适配器)+ D1 数据库 + Google OAuth 登录,并集成了 **Cloudflare Agents SDK 聊天 Agent**——每个登录用户自动拥有一个**持久化、带记忆、可多轮工具调用**的个人 AI Agent。 实现："一个免费cloudflare账号搞定AI SaaS !"
+这是一个"电池全含"的全栈启动模板:Next.js(App Router)前端 + Cloudflare Workers 托管(@opennextjs/cloudflare 官方适配器)+ D1 数据库 + 三种登录方式(Google / GitHub / 邮箱密码)+ Turnstile 人机验证,并集成了 **Cloudflare Agents SDK 聊天 Agent**——每个登录用户自动拥有一个**持久化、带记忆、可多轮工具调用**的个人 AI Agent。 实现："一个免费cloudflare账号搞定AI SaaS !"
 
 > 本仓库在官方模板 [Dhravya/cloudflare-saas-stack](https://github.com/Dhravya/cloudflare-saas-stack) 基础上完成了大幅升级与 Agent 整合:
 > - ⬆️ Next.js 14 → **15.5.2**、React 18 → **19.3**、next-auth beta.32、Drizzle 0.45、wrangler 4.172
@@ -14,7 +14,7 @@
 
 ## 目录
 
-- [架构总览](#架构总览)
+- [技术栈与系统架构](#技术栈与系统架构)
 - [功能特性](#功能特性)
 - [快速开始](#快速开始)
 - [环境变量一览](#环境变量一览)
@@ -28,42 +28,88 @@
 
 ---
 
-## 架构总览
+## 技术栈与系统架构
+
+### 技术栈
+
+| 层次 | 技术 | 说明 |
+|---|---|---|
+| 前端 | **Next.js 15(App Router)+ React 19** | 服务端组件 + Server Actions,全中文界面 |
+| 样式 | **TailwindCSS + shadcn/ui + lucide 图标** | 明暗双主题,无闪烁切换 |
+| 认证 | **NextAuth v5(Auth.js)** | Google / GitHub OAuth + 邮箱密码(PBKDF2 哈希),JWT 会话 |
+| 人机验证 | **Cloudflare Turnstile** | 拦截注册/登录机器人(免费,配置密钥即启用) |
+| 托管 | **Cloudflare Workers** + 自定义域名 | 经 [@opennextjs/cloudflare](https://opennext.js/cloudflare) 官方适配器部署 |
+| 数据库 | **Cloudflare D1**(Serverless SQLite) | 用户、OAuth 绑定、每日聊天用量统计 |
+| AI Agent | **Cloudflare Agents SDK** + **Durable Objects(SQLite 后端)** | 每用户独立实例,对话历史持久化 |
+| AI 推理 | **Cloudflare Workers AI** | GLM-4.7-Flash,免 API key,按 Neurons 计费 |
+| ORM / 工具链 | **Drizzle ORM + drizzle-kit + Wrangler 4 + Bun** | 类型安全查询与数据库迁移 |
+
+### 系统架构图
 
 ```
-┌─ Workers 应用(OpenNext,main 应用)──────────────┐      ┌─ Agent Worker(agent-worker/)────────┐
-│ Next.js 15.5.2 + React 19(edge)     │      │ Workers + Durable Objects(SQLite)   │
-│ ├─ 首页 / 登录 / 登出(NextAuth)      │      │ ├─ ChatAgent extends AIChatAgent     │
-│ ├─ /chat 页面(RSC)              │      │ │   ├─ Workers AI(GLM-4.7-Flash)     │
-│ │   auth() → 签发 HMAC token ────────┼─WS──→│ │   ├─ 服务端工具(天气)              │
-│ │   (token 经 query 传 WebSocket)    │ CORS │ │   ├─ 客户端工具(读浏览器时区)      │
-│ └─ D1:用户 / 会话 / OAuth 账户       │      │ │   └─ 审批工具(大数字计算)          │
-└──────────────────────────────────────┘      │ ├─ HMAC 验签(拒绝伪造/过期/冒用)    │
-        共享 AUTH_SECRET(HMAC 密钥)          │ └─ 消息持久化在 DO SQLite,断线恢复    │
-                                              └──────────────────────────────────────┘
+┌─ 主应用 Worker(cf-stack.348349.xyz)──────────────┐      ┌─ Agent Worker(agent-cf-stack.348349.xyz)─┐
+│ Next.js 15 + React 19(OpenNext)          │      │ Workers + Durable Objects(SQLite 后端) │
+│ ├─ 落地页 / 登录注册(Turnstile 防刷)      │      │ ├─ ChatAgent extends AIChatAgent        │
+│ ├─ /chat 聊天工作台(RSC)                 │      │ │   ├─ Workers AI(GLM-4.7-Flash)        │
+│ │   auth() → 签发 HMAC 令牌 ──────────────┼─WS──→│ │   ├─ 服务端工具(天气查询)             │
+│ ├─ /settings 个人设置                     │ CORS │ │   ├─ 客户端工具(读浏览器时区)         │
+│ ├─ /admin 管理后台(白名单)               │      │ │   └─ 审批工具(大数字计算)             │
+│ └─ D1:用户 / OAuth 绑定 / 用量统计        │      │ ├─ HMAC 验签(拒伪造/过期/冒用)         │
+│                                          │      │ ├─ 每日配额检查(chat_usage 表)          │
+│      共享 AUTH_SECRET(HMAC 密钥)         │      │ └─ 消息持久化在 DO SQLite,断线恢复      │
+└──────────────────────────────────────────┘      └─────────────────────────────────────────┘
 ```
 
-**为什么是独立 Worker?** Cloudflare Pages 不能定义 Durable Object 类,而 Agents SDK 的全部能力(持久会话、WebSocket、hibernate、调度)都构建在 DO 之上。独立 Worker 改动最小,主应用完全不受影响。
+**为什么是独立 Worker?** Agents SDK 的全部能力(持久会话、WebSocket、hibernate、每用户独立实例)构建在 Durable Objects 之上。主应用与 Agent 职责分离:主应用管"人",Agent 管"AI",互不影响、可独立部署。
 
-**身份如何跨域打通?** NextAuth 的 cookie 无法发给另一个域名(workers.dev)。因此 `/chat` 服务端组件用共享的 `AUTH_SECRET` 对 `userId + 过期时间` 做 HMAC-SHA256 签名,令牌经 query 传给 `useAgent`;Worker 在 WebSocket 握手**之前**通过 `routeAgentRequest` 的 `onBeforeRequest`/`onBeforeConnect` 钩子验签,并强制令牌中的 userId 与请求的 Agent 实例名一致。核心实现在 [`shared/agent-token.ts`](shared/agent-token.ts),双端共用同一份代码。
+**身份如何跨域打通?** NextAuth 的 cookie 无法发给另一个域名。因此 `/chat` 服务端组件用共享的 `AUTH_SECRET` 对 `userId + 过期时间` 做 HMAC-SHA256 签名,令牌经 query 传给 `useAgent`;Agent Worker 在 WebSocket 握手**之前**通过 `routeAgentRequest` 的 `onBeforeRequest`/`onBeforeConnect` 钩子验签,并强制令牌中的 userId 与请求的 Agent 实例名一致。核心实现在 [`shared/agent-token.ts`](shared/agent-token.ts),双端共用同一份代码。
+
+### 数据存储在哪
+
+| 数据 | 存储位置 | 说明 |
+|---|---|---|
+| 用户资料、密码哈希、OAuth 绑定 | 主应用 **D1** 的 `user`/`account` 表 | 迁移文件在 `drizzle/` |
+| 每日聊天用量(配额) | 主应用 **D1** 的 `chat_usage` 表 | 双 Worker 共享同一 D1 |
+| **对话历史** | Agent Worker 的 **Durable Object SQLite** | 每用户一个独立 DO 实例,不经主应用 |
+| 登录会话 | 用户浏览器 Cookie | JWT,AUTH_SECRET 签名,30 天 |
+| 主题偏好 | 浏览器 localStorage | 不上台 |
+
+### 用到的 Cloudflare 产品
+
+| 产品 | 本项目用途 | 免费额度要点 |
+|---|---|---|
+| **Workers** | 承载两个应用(主应用 + Agent) | 10 万请求/天 |
+| **D1** | 用户与配额数据(Serverless SQLite) | 500 万行读/天,10 万行写/天,5GB |
+| **Durable Objects(SQLite)** | Agent 实例 + 对话历史 | 10 万请求/天,5GB(SQLite 后端免费) |
+| **Workers AI** | GLM-4.7-Flash 推理 | 10,000 Neurons/天 |
+| **Turnstile** | 注册/登录人机验证 | 免费 |
+| **自定义域名** | 双 Worker 各绑一个子域名 | 免费(需自有域名托管在 CF) |
+| R2 / KV / Queues / Email | 暂未使用,可作扩展(文件上传、缓存、队列、邮件) | 各有免费额度 |
 
 ---
 
 ## 功能特性
 
-**主应用**
-- ✅ Next.js 15 App Router,全站 edge runtime
-- ✅ Google OAuth 登录(NextAuth v5 + Drizzle 适配器,数据落 D1)
-- ✅ TailwindCSS + Shadcn UI 组件
-- ✅ 无闪烁明暗主题(服务端组件友好)
-- ✅ D1 数据库直查演示(首页实时用户数)
+**登录与账户**
+- ✅ 三种登录:Google OAuth / GitHub OAuth / 邮箱密码(免费注册)
+- ✅ Cloudflare Turnstile 人机验证,拦截注册登录刷子
+- ✅ JWT 会话;OAuth 用户与凭据用户统一落库 D1
+- ✅ 个人设置页:改昵称、头像、修改密码(OAuth 用户可补设密码)
 
 **AI Agent**
-- ✅ 流式聊天响应(Workers AI,免 API key)
+- ✅ 流式聊天(GLM-4.7-Flash,Workers AI 免 API key)
 - ✅ 对话历史持久化在 Durable Object SQLite,重启/断线不丢
-- ✅ 三类工具示范:服务端自动执行 / 客户端执行 / 人工审批(human-in-the-loop)
+- ✅ 单条消息删除 + 服务端级清空对话
+- ✅ 三类工具:服务端自动执行 / 客户端执行 / 人工审批(human-in-the-loop)
 - ✅ 每用户一个独立 Agent 实例(userId 作为实例名)
-- ✅ 流式断线可恢复、空闲时 DO 自动休眠省资源
+- ✅ 每日配额限制(默认 50 条/人/天)与实时用量展示
+
+**运营与部署**
+- ✅ SaaS 落地页:导航栏、渐变 Hero、实时注册统计、功能卡
+- ✅ 管理后台:注册数/今日消息/活跃用户 + 用户明细(白名单控制)
+- ✅ 无闪烁明暗主题
+- ✅ 双自定义域名绑定,workers.dev 不可达地区也可正常使用
+- ✅ 全链路免费计划可运行
 
 ---
 
@@ -122,7 +168,7 @@ cd agent-worker
 bun run dev                # http://localhost:8787
 ```
 
-浏览器访问 `http://localhost:3000` → Google 登录 → 首页点 **AI Chat →** 即可对话。
+浏览器访问 `http://localhost:3000` → 任意方式登录(Google / GitHub / 邮箱注册)→ 即进入 AI 聊天工作台。
 试这些 prompt:`What's the weather in Paris?`(服务端工具)/ `What timezone am I in?`(客户端工具)/ `What is 5000 times 3?`(触发审批)。
 
 ---
