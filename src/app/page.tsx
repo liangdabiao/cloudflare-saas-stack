@@ -1,16 +1,18 @@
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { auth, signIn, signOut } from "@/server/auth";
-import { db } from "@/server/db";
+import { getDb } from "@/server/db";
 import { users } from "@/server/db/schema";
 import { ThemeToggle } from "@/lib/theme/theme-toggle";
 
-export const runtime = "edge";
+// request-dependent (session + D1) — never prerender at build time
+export const dynamic = "force-dynamic";
 
 export default async function Page() {
 	const session = await auth();
 
-	const userCount = await db
+	const userCount = await getDb()
 		.select({
 			count: sql<number>`count(*)`.mapWith(Number),
 		})
@@ -93,7 +95,7 @@ export default async function Page() {
 							</div>
 							<div className="mt-4 flex gap-2">
 								<Button asChild>
-									<a href="/chat">AI Chat →</a>
+									<Link href="/chat">AI Chat →</Link>
 								</Button>
 								<form
 									action={async () => {

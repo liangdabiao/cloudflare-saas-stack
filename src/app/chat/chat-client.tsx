@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { useAgent } from "agents/react";
 import { useAgentChat, getToolApproval } from "@cloudflare/ai-chat/react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 type ChatClientProps = {
@@ -76,7 +77,7 @@ export function ChatClient({ userId, userName, agentUrl, token }: ChatClientProp
 						Clear
 					</Button>
 					<Button variant="ghost" size="sm" asChild>
-						<a href="/">← Home</a>
+						<Link href="/">← Home</Link>
 					</Button>
 				</div>
 			</div>
@@ -108,13 +109,14 @@ export function ChatClient({ userId, userName, agentUrl, token }: ChatClientProp
 							}
 
 							const partState = (part as { state?: string }).state;
+							const toolCallId = (part as { toolCallId?: string }).toolCallId;
 
 							// Render approval UI for tools that need confirmation
 							if (partState === "approval-requested") {
 								const approval = getToolApproval(part);
 								if (!approval) return null;
 								return (
-									<div key={part.toolCallId ?? i} className="mt-2 text-sm">
+									<div key={toolCallId ?? i} className="mt-2 text-sm">
 										<p>
 										Approve <strong>{(part as { toolName?: string }).toolName}</strong>?
 										</p>
@@ -147,7 +149,7 @@ export function ChatClient({ userId, userName, agentUrl, token }: ChatClientProp
 							// Show completed tool results
 							if (partState === "output-available") {
 								return (
-									<details key={part.toolCallId ?? i} className="mt-2 text-xs">
+									<details key={toolCallId ?? i} className="mt-2 text-xs">
 										<summary className="cursor-pointer text-zinc-500">
 											{(part as { toolName?: string }).toolName} result
 										</summary>

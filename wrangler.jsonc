@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cloudflare-saas-stack",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Next.js app deployed via @opennextjs/cloudflare (Workers with static assets)
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DATABASE",
+      "database_name": "cloudflare-saas-stack-db",
+      "database_id": "bb3363b9-18c5-4d9a-9610-dba2ca71bce5"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

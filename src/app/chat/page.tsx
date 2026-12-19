@@ -3,7 +3,8 @@ import { auth, signIn } from "@/server/auth";
 import { signAgentToken } from "@/lib/agent-token";
 import { ChatClient } from "./chat-client";
 
-export const runtime = "edge";
+// request-dependent (session + D1) — never prerender at build time
+export const dynamic = "force-dynamic";
 
 export default async function ChatPage() {
 	const session = await auth();
