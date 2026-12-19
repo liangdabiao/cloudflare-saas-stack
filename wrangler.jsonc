@@ -21,10 +21,8 @@
     // mail provider for verification codes / password reset:
     // "cloudflare" (send_email binding) | "resend" | "smtp"
     "MAIL_PROVIDER": "resend",
-    // ⚠️ until 348349.xyz is verified in the Resend dashboard, only
-    // onboarding@resend.dev works (and only to the account owner's inbox).
-    // After domain verification switch to e.g. "no-reply@348349.xyz".
-    "MAIL_FROM": "onboarding@resend.dev"
+    // 348349.xyz is verified in Resend (sending confirmed via API test)
+    "MAIL_FROM": "no-reply@348349.xyz"
   },
   // Cloudflare Email Service — outbound mail for verification/reset codes.
   // Requires onboarding the domain in CF dashboard (SPF/DKIM).
