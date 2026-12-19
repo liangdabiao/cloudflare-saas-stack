@@ -13,7 +13,7 @@
     // daily per-user chat quota shown in UI; enforced by the agent worker
     "QUOTA_DAILY": "50",
     // comma-separated emails granted access to /admin (empty = no admins)
-    "ADMIN_EMAILS": ""
+    "ADMIN_EMAILS": "497070928@qq.com"
   },
   "d1_databases": [
     {
