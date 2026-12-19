@@ -10,10 +10,10 @@ import { useMemo, useRef, useState } from "react";
 type ChatClientProps = {
 	userId: string;
 	userName: string;
-	/** Agent worker origin, e.g. http://localhost:8787 or https://xxx.workers.dev */
+	avatarUrl: string | null;
 	agentUrl: string;
-	/** Short-lived HMAC token authorizing this user's connection */
 	token: string;
+	usage: { used: number; quota: number };
 };
 
 const suggestions = [
@@ -22,7 +22,14 @@ const suggestions = [
 	"帮我计算 5000 × 3",
 ];
 
-export function ChatClient({ userId, userName, agentUrl, token }: ChatClientProps) {
+export function ChatClient({
+	userId,
+	userName,
+	avatarUrl,
+	agentUrl,
+	token,
+	usage,
+}: ChatClientProps) {
 	const [input, setInput] = useState("");
 	const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -42,6 +49,7 @@ export function ChatClient({ userId, userName, agentUrl, token }: ChatClientProp
 
 	const {
 		messages,
+		setMessages,
 		sendMessage,
 		clearHistory,
 		addToolApprovalResponse,
@@ -74,6 +82,18 @@ export function ChatClient({ userId, userName, agentUrl, token }: ChatClientProp
 		);
 	}
 
+	async function deleteMessage(id: string) {
+		try {
+			await (agent as unknown as { call: (m: string, a: unknown) => Promise<unknown> })
+				.call("deleteChatMessages", [id]);
+			setMessages((prev) => prev.filter((m) => m.id !== id));
+		} catch {
+			// failed deletions are surfaced by the agent error path; keep UI calm
+		}
+	}
+
+	const usagePct = usage.quota > 0 ? Math.min(100, Math.round((usage.used / usage.quota) * 100)) : 0;
+
 	return (
 		<>
 			{/* App bar */}
@@ -95,10 +115,24 @@ export function ChatClient({ userId, userName, agentUrl, token }: ChatClientProp
 						</div>
 					</div>
 				</div>
-				<Button variant="ghost" size="sm" onClick={clearHistory}>
-					<Trash2 className="h-4 w-4" />
-					清空对话
-				</Button>
+				<div className="flex items-center gap-3">
+					<span
+						className={`hidden rounded-full px-2.5 py-1 text-[11px] sm:inline ${
+							usagePct >= 100
+								? "bg-destructive/10 text-destructive"
+								: usagePct >= 80
+									? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+									: "bg-muted text-muted-foreground"
+						}`}
+						title="今日消息配额(UTC 0 点重置)"
+					>
+						今日 {usage.used}/{usage.quota}
+					</span>
+					<Button variant="ghost" size="sm" onClick={clearHistory}>
+						<Trash2 className="h-4 w-4" />
+						清空对话
+					</Button>
+				</div>
 			</div>
 
 			{/* Messages */}
@@ -135,17 +169,26 @@ export function ChatClient({ userId, userName, agentUrl, token }: ChatClientProp
 						return (
 							<div
 								key={msg.id}
-								className={`flex items-start gap-2.5 ${isUser ? "flex-row-reverse" : ""}`}
+								className={`group flex items-start gap-2.5 ${isUser ? "flex-row-reverse" : ""}`}
 							>
-								<span
-									className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white ${
-										isUser
-											? "bg-zinc-700 dark:bg-zinc-300 dark:text-zinc-900"
-											: "bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500"
-									}`}
-								>
-									{isUser ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
-								</span>
+								{avatarUrl && isUser ? (
+									/* eslint-disable-next-line @next/next/no-img-element */
+									<img
+										src={avatarUrl}
+										alt=""
+										className="mt-0.5 h-8 w-8 shrink-0 rounded-full object-cover"
+									/>
+								) : (
+									<span
+										className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white ${
+											isUser
+												? "bg-zinc-700 dark:bg-zinc-300 dark:text-zinc-900"
+												: "bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500"
+										}`}
+									>
+										{isUser ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
+									</span>
+								)}
 								<div
 									className={`max-w-[80%] space-y-2 rounded-2xl px-4 py-3 text-sm leading-relaxed ${
 										isUser
@@ -229,6 +272,16 @@ export function ChatClient({ userId, userName, agentUrl, token }: ChatClientProp
 										</span>
 									)}
 								</div>
+								{isUser && !streaming && (
+									<button
+										type="button"
+										title="删除这条消息"
+										onClick={() => deleteMessage(msg.id)}
+										className="mt-1.5 shrink-0 rounded-md p-1 text-muted-foreground opacity-0 transition-all hover:bg-muted hover:text-foreground focus:opacity-100 group-hover:opacity-100"
+									>
+										<Trash2 className="h-3.5 w-3.5" />
+									</button>
+								)}
 							</div>
 						);
 					})}

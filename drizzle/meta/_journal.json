@@ -15,6 +15,13 @@
       "when": 1797660081762,
       "tag": "0001_pretty_bushwacker",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797662435787,
+      "tag": "0002_amused_blue_shield",
+      "breakpoints": true
     }
   ]
 }

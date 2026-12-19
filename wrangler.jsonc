@@ -9,6 +9,12 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "vars": {
+    // daily per-user chat quota shown in UI; enforced by the agent worker
+    "QUOTA_DAILY": "50",
+    // comma-separated emails granted access to /admin (empty = no admins)
+    "ADMIN_EMAILS": ""
+  },
   "d1_databases": [
     {
       "binding": "DATABASE",

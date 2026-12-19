@@ -2,7 +2,7 @@
 
 **_在 Cloudflare 上构建、部署可扩展的 SaaS 产品 + 个人 AI Agent,全链路可运行在免费计划。_**
 
-这是一个"电池全含"的全栈启动模板:Next.js(App Router)前端 + Cloudflare Workers 托管(@opennextjs/cloudflare 官方适配器)+ D1 数据库 + Google OAuth 登录,并集成了 **Cloudflare Agents SDK 聊天 Agent**——每个登录用户自动拥有一个**持久化、带记忆、可多轮工具调用**的个人 AI Agent。
+这是一个"电池全含"的全栈启动模板:Next.js(App Router)前端 + Cloudflare Workers 托管(@opennextjs/cloudflare 官方适配器)+ D1 数据库 + Google OAuth 登录,并集成了 **Cloudflare Agents SDK 聊天 Agent**——每个登录用户自动拥有一个**持久化、带记忆、可多轮工具调用**的个人 AI Agent。 实现："一个免费cloudflare账号搞定AI SaaS !"
 
 > 本仓库在官方模板 [Dhravya/cloudflare-saas-stack](https://github.com/Dhravya/cloudflare-saas-stack) 基础上完成了大幅升级与 Agent 整合:
 > - ⬆️ Next.js 14 → **15.5.2**、React 18 → **19.3**、next-auth beta.32、Drizzle 0.45、wrangler 4.172
@@ -373,6 +373,7 @@ wrangler 4.173+ 要求 Node ≥ 22.19。本仓库锁定 wrangler **4.172.0**(支
 - 原模板:[Dhravya/cloudflare-saas-stack](https://github.com/Dhravya/cloudflare-saas-stack)(Supermemory.ai 同款架构)
 - Agents SDK:[cloudflare/agents](https://github.com/cloudflare/agents)
 - 官方文档快照:《在 Cloudflare 上构建 Agents.md》(本仓库内)
+- https://linux.do 社区支持
 
 ## License
 

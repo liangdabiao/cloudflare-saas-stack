@@ -1,5 +1,5 @@
 import { AIChatAgent } from "@cloudflare/ai-chat";
-import { routeAgentRequest } from "agents";
+import { callable, routeAgentRequest } from "agents";
 import { createWorkersAI } from "workers-ai-provider";
 import {
 	convertToModelMessages,
@@ -12,7 +12,39 @@ import { z } from "zod";
 import { verifyAgentToken } from "../../shared/agent-token";
 
 export class ChatAgent extends AIChatAgent {
+	// per-message delete from the chat UI (history management)
+	@callable()
+	async deleteChatMessages(ids: string[]) {
+		if (!Array.isArray(ids) || ids.length === 0) return { deleted: 0 };
+		await this.sessions.session().deleteMessages(ids);
+		return { deleted: ids.length };
+	}
+
 	async onChatMessage() {
+		// daily quota check — one unit per user message
+		const quota = Number(this.env.QUOTA_DAILY ?? "50");
+		try {
+			const day = new Date().toISOString().slice(0, 10);
+			const row = await this.env.DB.prepare(
+				"SELECT count FROM chat_usage WHERE userId = ? AND day = ?",
+			)
+				.bind(this.name, day)
+				.first<{ count: number }>();
+			const used = row?.count ?? 0;
+			if (used >= quota) {
+				return quotaExceededStream(quota);
+			}
+			await this.env.DB.prepare(
+				`INSERT INTO chat_usage (userId, day, count) VALUES (?, ?, 1)
+				 ON CONFLICT(userId, day) DO UPDATE SET count = count + 1`,
+			)
+				.bind(this.name, day)
+				.run();
+		} catch (e) {
+			// quota bookkeeping must never break chatting
+			console.error("quota check failed:", e);
+		}
+
 		const workersai = createWorkersAI({ binding: this.env.AI });
 
 		const result = streamText({
@@ -119,4 +151,29 @@ async function isAuthorized(
 	const url = new URL(request.url);
 	const token = url.searchParams.get("token");
 	return verifyAgentToken(token, env.AUTH_SECRET, instanceName);
+}
+
+// Hand-rolled UI message stream telling the user their daily quota is used up
+// (same wire format as `result.toUIMessageStreamResponse()`).
+function quotaExceededStream(quota: number): Response {
+	const delta =
+		`⏰ 今日免费额度(${quota} 条消息)已用完,明天再来吧!` +
+		`\n如需提升额度,请联系管理员调整 QUOTA_DAILY 配置。`;
+	const parts = [
+		{ type: "start", messageId: "quota-exceeded" },
+		{ type: "text-start", id: "quota-text" },
+		{ type: "text-delta", id: "quota-text", delta },
+		{ type: "text-end", id: "quota-text" },
+		{ type: "finish" },
+	];
+	const body =
+		parts.map((p) => `data: ${JSON.stringify(p)}`).join("\n") + "\n\n";
+	return new Response(body, {
+		status: 200,
+		headers: {
+			"content-type": "text/event-stream",
+			"x-vercel-ai-ui-message-stream": "v1",
+			"cache-control": "no-cache",
+		},
+	});
 }

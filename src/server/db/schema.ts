@@ -81,3 +81,16 @@ export const authenticators = sqliteTable(
     }),
   })
 )
+
+// daily per-user chat message counter (quota enforcement + usage stats)
+export const chatUsage = sqliteTable(
+  "chat_usage",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    day: text("day").notNull(), // YYYY-MM-DD (UTC)
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })],
+)

@@ -1,15 +1,17 @@
 import Link from "next/link";
-import { LogIn, LogOut, Sparkles } from "lucide-react";
+import { LogIn, LogOut, Settings, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/lib/theme/theme-toggle";
 
 type SiteHeaderProps = {
 	user?: { name?: string | null; email?: string | null } | null;
 	logoutAction?: () => Promise<void>;
+	isAdmin?: boolean;
 };
 
-// 顶部导航:未登录展示"登录"按钮;登录后展示用户与退出入口。
-export function SiteHeader({ user, logoutAction }: SiteHeaderProps) {
+// 顶部导航:未登录展示"登录"按钮;登录后展示用户、设置、(管理员)后台与退出入口。
+export function SiteHeader({ user, logoutAction, isAdmin }: SiteHeaderProps) {
+	const loggedIn = Boolean(user);
 	return (
 		<header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur">
 			<div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
@@ -27,6 +29,20 @@ export function SiteHeader({ user, logoutAction }: SiteHeaderProps) {
 					<Link href="/chat" className="transition-colors hover:text-foreground">
 						AI 聊天
 					</Link>
+					{loggedIn && (
+						<Link href="/settings" className="transition-colors hover:text-foreground">
+							设置
+						</Link>
+					)}
+					{loggedIn && isAdmin && (
+						<Link
+							href="/admin"
+							className="flex items-center gap-1 transition-colors hover:text-foreground"
+						>
+							<ShieldCheck className="h-3.5 w-3.5" />
+							管理后台
+						</Link>
+					)}
 					<a
 						href="https://github.com/liangdabiao/cloudflare-saas-stack"
 						target="_blank"
@@ -39,16 +55,24 @@ export function SiteHeader({ user, logoutAction }: SiteHeaderProps) {
 
 				<div className="flex items-center gap-2">
 					<ThemeToggle />
-					{user ? (
+					{loggedIn ? (
 						<>
-							<span className="hidden max-w-[160px] truncate text-sm text-muted-foreground sm:inline">
-								{user.name ?? user.email}
-							</span>
+							<Button variant="ghost" size="sm" asChild>
+								<Link
+									href="/settings"
+									className="flex items-center gap-1.5"
+									title="个人设置"
+								>
+									<Settings className="h-4 w-4" />
+									<span className="hidden max-w-[120px] truncate sm:inline">
+										{user?.name ?? user?.email}
+									</span>
+								</Link>
+							</Button>
 							{logoutAction && (
 								<form action={logoutAction}>
-									<Button variant="ghost" size="sm" type="submit">
+									<Button variant="ghost" size="sm" type="submit" title="退出登录">
 										<LogOut className="h-4 w-4" />
-										退出
 									</Button>
 								</form>
 							)}
