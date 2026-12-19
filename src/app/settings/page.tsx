@@ -2,8 +2,10 @@ import { eq } from "drizzle-orm";
 import { auth } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { users } from "@/server/db/schema";
+import { getBalance, listUserLedger } from "@/server/points";
 import { SiteHeader } from "@/components/site-header";
 import { SettingsClient } from "./settings-client";
+import { PointsCard } from "./points-card";
 
 // request-dependent (session + D1) — never prerender at build time
 export const dynamic = "force-dynamic";
@@ -43,13 +45,35 @@ export default async function SettingsPage() {
 				<p className="mt-1 text-sm text-muted-foreground">
 					邮箱:{user?.email ?? session.user.email}(不可修改)
 				</p>
-				<SettingsClient
+					<SettingsClient
 					initialName={user?.name ?? ""}
 					initialImage={user?.image ?? ""}
 					hasPassword={Boolean(user?.passwordHash)}
 					loginMethod={user?.passwordHash ? "password" : "oauth"}
 				/>
+				<PointsSection userId={session.user.id} isAdmin={isAdmin} />
 			</main>
+		</div>
+	);
+}
+
+async function PointsSection({
+	userId,
+	isAdmin,
+}: {
+	userId: string;
+	isAdmin: boolean;
+}) {
+	const balance = await getBalance(userId);
+	const ledger = await listUserLedger(userId, 50);
+	return (
+		<div className="space-y-6">
+			<PointsCard balance={balance} ledger={ledger} />
+			{isAdmin && (
+				<p className="text-xs text-muted-foreground">
+					管理员提示:积分规则与单用户调整请前往 <a className="text-violet-500 hover:underline" href="/admin">管理后台</a>。
+				</p>
+			)}
 		</div>
 	);
 }

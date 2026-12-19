@@ -1,4 +1,11 @@
-import { integer, sqliteTable, text, primaryKey } from "drizzle-orm/sqlite-core"
+import { sql } from "drizzle-orm"
+import {
+  integer,
+  sqliteTable,
+  text,
+  primaryKey,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core"
 import type { AdapterAccountType } from "next-auth/adapters"
  
 export const users = sqliteTable("user", {
@@ -94,3 +101,33 @@ export const chatUsage = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
 )
+
+// immutable points ledger — balance is SUM(amount) over all rows
+export const pointsLedger = sqliteTable(
+  "points_ledger",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    amount: integer().notNull(), // positive = earn, negative = spend/adjust
+    reason: text().notNull(), // register_bonus | daily_login | admin_adjust | ...
+    day: text().notNull(), // YYYY-MM-DD (UTC), used for earn dedup
+    description: text(),
+    createdAt: integer({ mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    // earn-type grants are once per user per reason per UTC day
+    uniqueIndex("points_ledger_earn_unique")
+      .on(t.userId, t.reason, t.day)
+      .where(sql`reason IN ('register_bonus', 'daily_login')`),
+  ],
+)
+
+// admin-editable points rules (key/value)
+export const pointsConfig = sqliteTable("points_config", {
+  key: text().primaryKey(), // register_bonus | daily_login
+  value: integer().notNull(),
+})

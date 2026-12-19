@@ -62,6 +62,18 @@ function init() {
 		providers,
 		// credentials 登录只支持 JWT 会话;OAuth 用户仍会通过 adapter 落库
 		session: { strategy: "jwt" },
+		// 每日登录奖励:三种登录方式统一在真实 sign-in 事件发放(按天去重)
+		events: {
+			signIn: async ({ user }) => {
+				if (!user?.id) return;
+				try {
+					const { grantDailyLoginBonus } = await import("@/server/points");
+					await grantDailyLoginBonus(user.id);
+				} catch (e) {
+					console.error("daily login bonus failed:", e);
+				}
+			},
+		},
 	});
 }
 

@@ -147,6 +147,21 @@ export async function verifyRegisterCode(
 		.set({ emailVerified: new Date() })
 		.where(eq(users.email, email));
 
+	// 注册奖励(按用户+原因+日期唯一索引去重,天然幂等)
+	try {
+		const [row] = await db
+			.select({ id: users.id })
+			.from(users)
+			.where(eq(users.email, email))
+			.limit(1);
+		if (row) {
+			const { grantRegisterBonus } = await import("@/server/points");
+			await grantRegisterBonus(row.id);
+		}
+	} catch (e) {
+		console.error("register bonus failed:", e);
+	}
+
 	try {
 		await signIn("credentials", { email, password, redirectTo: "/chat" });
 	} catch (e) {

@@ -60,6 +60,9 @@ export default async function ChatPage() {
 	const usedToday = usage?.count ?? 0;
 	const quotaDaily = Number(process.env.QUOTA_DAILY ?? "50");
 
+	const { getBalance } = await import("@/server/points");
+	const pointsBalance = await getBalance(userId);
+
 	// Short-lived proof that this browser may talk to the agent instance
 	// named after this user's id (verified by the agent worker).
 	const token = await signAgentToken(userId, secret);
@@ -74,6 +77,7 @@ export default async function ChatPage() {
 				agentUrl={agentUrl}
 				token={token}
 				usage={{ used: usedToday, quota: quotaDaily }}
+				pointsBalance={pointsBalance}
 			/>
 		</div>
 	);

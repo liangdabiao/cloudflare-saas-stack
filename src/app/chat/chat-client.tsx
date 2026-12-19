@@ -14,6 +14,7 @@ type ChatClientProps = {
 	agentUrl: string;
 	token: string;
 	usage: { used: number; quota: number };
+	pointsBalance: number;
 };
 
 const suggestions = [
@@ -29,6 +30,7 @@ export function ChatClient({
 	agentUrl,
 	token,
 	usage,
+	pointsBalance,
 }: ChatClientProps) {
 	const [input, setInput] = useState("");
 	const bottomRef = useRef<HTMLDivElement>(null);
@@ -116,6 +118,12 @@ export function ChatClient({
 					</div>
 				</div>
 				<div className="flex items-center gap-3">
+					<span
+						className="hidden rounded-full bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-600 sm:inline dark:text-amber-400"
+						title="当前积分余额"
+					>
+						💰 {pointsBalance} 积分
+					</span>
 					<span
 						className={`hidden rounded-full px-2.5 py-1 text-[11px] sm:inline ${
 							usagePct >= 100
