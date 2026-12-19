@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cloudflare-saas-stack-agent",
+  "main": "src/server.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Workers AI — no API key needed, free tier: 10,000 Neurons/day
+  "ai": {
+    "binding": "AI"
+  },
+  // Durable Object for the chat agent.
+  // MUST stay SQLite-backed (new_sqlite_classes): it is the only DO storage
+  // backend available on the Workers Free plan.
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ChatAgent",
+        "class_name": "ChatAgent"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ChatAgent"]
+    }
+  ],
+  "vars": {
+    // Swap to "@cf/zai-org/glm-4.7-flash" for cheaper Neuron consumption
+    "MODEL": "@cf/meta/llama-4-scout-17b-16e-instruct"
+  },
+  "observability": {
+    "enabled": true
+  }
+}
