@@ -2,7 +2,7 @@
 
 **_在 Cloudflare 上构建、部署可扩展的 SaaS 产品 + 个人 AI Agent,全链路可运行在免费计划。_**
 
-这是一个"电池全含"的全栈启动模板:Next.js(App Router)前端 + Cloudflare Pages 托管 + D1 数据库 + Google OAuth 登录,并集成了 **Cloudflare Agents SDK 聊天 Agent**——每个登录用户自动拥有一个**持久化、带记忆、可多轮工具调用**的个人 AI Agent。
+这是一个"电池全含"的全栈启动模板:Next.js(App Router)前端 + Cloudflare Workers 托管(@opennextjs/cloudflare 官方适配器)+ D1 数据库 + Google OAuth 登录,并集成了 **Cloudflare Agents SDK 聊天 Agent**——每个登录用户自动拥有一个**持久化、带记忆、可多轮工具调用**的个人 AI Agent。
 
 > 本仓库在官方模板 [Dhravya/cloudflare-saas-stack](https://github.com/Dhravya/cloudflare-saas-stack) 基础上完成了大幅升级与 Agent 整合:
 > - ⬆️ Next.js 14 → **15.5.2**、React 18 → **19.3**、next-auth beta.32、Drizzle 0.45、wrangler 4.172
@@ -31,7 +31,7 @@
 ## 架构总览
 
 ```
-┌─ Pages 应用(main 应用)──────────────┐      ┌─ Agent Worker(agent-worker/)────────┐
+┌─ Workers 应用(OpenNext,main 应用)──────────────┐      ┌─ Agent Worker(agent-worker/)────────┐
 │ Next.js 15.5.2 + React 19(edge)     │      │ Workers + Durable Objects(SQLite)   │
 │ ├─ 首页 / 登录 / 登出(NextAuth)      │      │ ├─ ChatAgent extends AIChatAgent     │
 │ ├─ /chat 页面(edge SSR)              │      │ │   ├─ Workers AI(llama-4-scout)     │
@@ -136,9 +136,9 @@ bun run dev                # http://localhost:8787
 | 根 `.env.local`(本地) | `AGENT_URL` | Agent Worker 地址(`http://localhost:8787`) | ✅ |
 | `agent-worker/.dev.vars`(本地) | `AUTH_SECRET` | 与根目录相同值 | ✅ |
 | `agent-worker/.dev.vars`(本地) | `ALLOW_DEV_AUTH=1` | 跳过验签(仅限本地调试) | ❌ |
-| Pages 生产环境 | `AUTH_SECRET` / `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | 同本地 | ✅ |
-| Pages 生产环境 | `AGENT_URL` | Agent Worker 生产地址(`https://xxx.workers.dev`) | ✅ |
-| Worker 生产 secret | `AUTH_SECRET` | 与 Pages 相同值(⚠️ 必须一致,否则令牌验签失败) | ✅ |
+| Worker 生产环境(secret) | `AUTH_SECRET` / `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | 同本地 | ✅ |
+| Worker 生产环境(secret) | `AGENT_URL` | Agent Worker 生产地址(`https://xxx.workers.dev`) | ✅ |
+| 两处 `AUTH_SECRET` | 与对方相同值(⚠️ 主应用与 Agent Worker 必须一致,否则令牌验签失败) | ✅ |
 | `agent-worker/wrangler.jsonc` | `MODEL` | Workers AI 模型名,可随时改 | 默认已配 |
 
 ### Google OAuth 配置要点
@@ -203,7 +203,7 @@ WS /agents/chat-agent/{userId}?token=… → onBeforeConnect:
 ### 安全红线
 
 - `ALLOW_DEV_AUTH=1` **只允许出现在本地 `.dev.vars`**,生产环境绝不设置
-- `AUTH_SECRET` 在 Pages 与 Worker 两处必须**完全相同**
+- `AUTH_SECRET` 在主应用 Worker 与 Agent Worker 两处必须**完全相同**
 - 令牌有效期 10 分钟,由服务端组件每次进入 /chat 时重新签发
 
 ---
@@ -220,17 +220,15 @@ echo "<你的AUTH_SECRET>" | bunx wrangler secret put AUTH_SECRET
 bunx wrangler d1 create cloudflare-saas-stack-db          # 记下 database_id 填入根 wrangler.toml
 bunx wrangler d1 execute cloudflare-saas-stack-db --remote --file=drizzle/0000_setup.sql -y
 
-# ③ 创建 Pages 项目并设置环境变量
-bunx wrangler pages project create cloudflare-saas-stack --production-branch main
-echo "<AUTH_SECRET>"      | bunx wrangler pages secret put AUTH_SECRET --project-name cloudflare-saas-stack
-echo "<Worker生产URL>"     | bunx wrangler pages secret put AGENT_URL  --project-name cloudflare-saas-stack
-echo "<GOOGLE_ID>"        | bunx wrangler pages secret put AUTH_GOOGLE_ID     --project-name cloudflare-saas-stack
-echo "<GOOGLE_SECRET>"    | bunx wrangler pages secret put AUTH_GOOGLE_SECRET --project-name cloudflare-saas-stack
+# ③ 为主应用 Worker 设置 secrets
+#    (部署 URL 为 https://<name>.<subdomain>.workers.dev,名字来自 wrangler.jsonc)
+echo "<AUTH_SECRET>"   | bunx wrangler secret put AUTH_SECRET
+echo "<GOOGLE_ID>"     | bunx wrangler secret put AUTH_GOOGLE_ID
+echo "<GOOGLE_SECRET>" | bunx wrangler secret put AUTH_GOOGLE_SECRET
+echo "<AgentWorkerURL>" | bunx wrangler secret put AGENT_URL
 
-# ④ 构建并部署 Pages
-bun run pages:build
-bunx wrangler pages deploy                                # 用根 wrangler.toml 的项目名与 D1 绑定
-```
+# ④ 构建并部署(OpenNext:纯 next build + 官方适配器,无 vercel)
+bun run deploy
 
 部署顺序很重要:**Agent Worker 先上**(拿到 URL)→ Pages 后上(`AGENT_URL` 指向它)。
 别忘了在 Google 控制台补上生产域名的 origins / redirect URIs。
@@ -241,8 +239,8 @@ bunx wrangler pages deploy                                # 用根 wrangler.toml
 
 | 组件 | 免费额度 | 说明 |
 |---|---|---|
-| Pages 静态托管 | 无限请求 | 构建次数 500/月 |
-| Workers / Pages Functions | 10 万请求/天 | 超限报错,UTC 0 点重置 |
+| Workers 静态资产请求 | 无限请求 | 随 Workers 计 |
+| Workers 请求 | 10 万请求/天 | 超限报错,UTC 0 点重置 |
 | D1 | 500 万行读/天、10 万行写/天、5GB | |
 | Durable Objects(SQLite) | 10 万请求/天、13,000 GB-s/天、5GB | **KV 后端 DO 需付费计划** |
 | Workers AI | 10,000 Neurons/天 | 约每天几十~几百次带工具对话 |
@@ -257,9 +255,9 @@ bunx wrangler pages deploy                                # 用根 wrangler.toml
 | 命令 | 说明 |
 |---|---|
 | `bun run dev` | 本地开发(next dev + 本地 bindings) |
-| `bun run pages:build` | 构建 Pages 产物(next-on-pages) |
-| `bun run preview` | 本地以 Pages 运行时预览 |
-| `bun run deploy` | 构建并部署 Pages |
+| `bun run build` | 构建(next build + OpenNext 产物) |
+| `bun run preview` | 构建并用 wrangler 本地预览 |
+| `bun run deploy` | 构建并部署 Worker(OpenNext) |
 | `bun run db:generate` / `db:migrate:dev` / `db:migrate:prod` | 数据库迁移三连 |
 | `cd agent-worker && bun run dev` | 本地启动 Agent Worker(端口 8787) |
 | `cd agent-worker && bun run deploy` | 部署 Agent Worker |
@@ -291,7 +289,7 @@ bunx wrangler pages deploy                                # 用根 wrangler.toml
 │   └── agent-token.ts            # HMAC 令牌签发/验签(双端共享)
 ├── drizzle/                      # 迁移 SQL
 ├── scripts/setup.ts              # 交互式初始化向导(可选)
-├── wrangler.toml                 # Pages 配置 + D1 绑定
+├── wrangler.jsonc                # Worker 配置(OpenNext)+ D1 绑定
 ├── drizzle.config.ts             # 迁移配置(已修复 Windows 兼容)
 └── Agent整合工作计划.md           # 整合过程的设计文档
 ```
@@ -301,7 +299,7 @@ bunx wrangler pages deploy                                # 用根 wrangler.toml
 ## 常见问题
 
 **Q:部署后访问 workers.dev 地址超时?**
-`*.workers.dev` 在部分地区(如中国大陆)无法直连。解决:给 Worker 绑定自定义域名(Cloudflare Zone 内),或通过代理访问。Pages 的 `*.pages.dev` 同理。
+`*.workers.dev` 在部分地区(如中国大陆)无法直连。解决:给 Worker 绑定自定义域名(Cloudflare Zone 内),或通过代理访问。
 
 **Q:`wrangler deploy` 报 Node 版本要求?**
 wrangler 4.173+ 要求 Node ≥ 22.19。本仓库锁定 wrangler **4.172.0**(支持 ≥22.12)。升级 Node 后可自行解除锁定。
@@ -310,7 +308,7 @@ wrangler 4.173+ 要求 Node ≥ 22.19。本仓库锁定 wrangler **4.172.0**(支
 vercel CLI 在 Windows 上官方声明不可靠(next-on-pages 会打印警告)。构建可能在静默执行——看 `.vercel/output/static` 是否生成;失败时建议 WSL 内构建,或用 CI(如 GitHub Actions)。
 
 **Q:登录报错 `MissingSecret`?**
-本地缺 `.dev.vars` 里的 `AUTH_SECRET`;生产缺 Pages 环境变量。
+本地缺 `.dev.vars` / `.env.local` 里的 `AUTH_SECRET`;生产缺 Worker secret。
 
 **Q:聊天连不上(前端报连接失败)?**
 检查三件事:`AGENT_URL` 是否指向正确的 Worker 地址、两端 `AUTH_SECRET` 是否一致、Worker 是否已部署(`wrangler tail` 看日志)。
