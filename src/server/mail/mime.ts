@@ -26,26 +26,33 @@ export function buildMime(options: {
 		`Subject: ${encodeHeader(options.subject)}\r\n` +
 		`MIME-Version: 1.0\r\n`;
 
+	// base64 body encoding — bulletproof for CJK across relays that mangle 8bit
+	const textB64 = utf8ToBase64(options.text)
+		.replace(/(.{76})/g, "$1\r\n ");
+
 	if (!options.html) {
 		return (
 			headers +
 			`Content-Type: text/plain; charset=UTF-8\r\n` +
-			`Content-Transfer-Encoding: 8bit\r\n\r\n` +
-			options.text
+			`Content-Transfer-Encoding: base64\r\n\r\n` +
+			textB64
 		);
 	}
+
+	const htmlB64 = utf8ToBase64(options.html)
+		.replace(/(.{76})/g, "$1\r\n ");
 
 	return (
 		headers +
 		`Content-Type: multipart/alternative; boundary="${boundary}"\r\n\r\n` +
 		`--${boundary}\r\n` +
 		`Content-Type: text/plain; charset=UTF-8\r\n` +
-		`Content-Transfer-Encoding: 8bit\r\n\r\n` +
-		options.text +
+		`Content-Transfer-Encoding: base64\r\n\r\n` +
+		textB64 +
 		`\r\n--${boundary}\r\n` +
 		`Content-Type: text/html; charset=UTF-8\r\n` +
-		`Content-Transfer-Encoding: 8bit\r\n\r\n` +
-		options.html +
+		`Content-Transfer-Encoding: base64\r\n\r\n` +
+		htmlB64 +
 		`\r\n--${boundary}--`
 	);
 }
