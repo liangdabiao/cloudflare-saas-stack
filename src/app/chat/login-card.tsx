@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Turnstile } from "@/components/turnstile";
 import { Mail, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -8,16 +9,20 @@ import { credentialsSignIn, githubSignIn, googleSignIn, registerAndSignIn } from
 
 type LoginCardProps = {
 	githubEnabled: boolean;
+	turnstileSiteKey?: string;
 };
 
 type Mode = "signin" | "register";
 
 // 登录/注册卡片:OAuth 按钮 + 邮箱密码(登录与注册共用一张卡)。
-export function LoginCard({ githubEnabled }: LoginCardProps) {
+// turnstileSiteKey 配置后,邮箱表单需要先通过 Turnstile 人机验证。
+export function LoginCard({ githubEnabled, turnstileSiteKey }: LoginCardProps) {
 	const router = useRouter();
 	const [mode, setMode] = useState<Mode>("signin");
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [tsToken, setTsToken] = useState<string | null>(null);
+	const [tsReset, setTsReset] = useState(0);
 
 	async function submit(e: React.FormEvent<HTMLFormElement>) {
 		e.preventDefault();
@@ -25,6 +30,7 @@ export function LoginCard({ githubEnabled }: LoginCardProps) {
 		setPending(true);
 		try {
 			const formData = new FormData(e.currentTarget);
+			if (turnstileSiteKey) formData.set("turnstileToken", tsToken ?? "");
 			const res =
 				mode === "register"
 					? await registerAndSignIn(formData)
@@ -32,6 +38,8 @@ export function LoginCard({ githubEnabled }: LoginCardProps) {
 			if (res?.error) {
 				setError(res.error);
 				setPending(false);
+				// server consumed the one-time token → force a fresh challenge
+				if (turnstileSiteKey) setTsReset((n) => n + 1);
 				return;
 			}
 			// 成功时 server action 内部已完成跳转
@@ -41,6 +49,9 @@ export function LoginCard({ githubEnabled }: LoginCardProps) {
 			setPending(false);
 		}
 	}
+
+	const emailButtonDisabled =
+		pending || Boolean(turnstileSiteKey && !tsToken);
 
 	return (
 		<div className="w-full max-w-sm rounded-2xl border border-border/60 bg-card p-8 shadow-sm">
@@ -111,11 +122,18 @@ export function LoginCard({ githubEnabled }: LoginCardProps) {
 					required
 					minLength={mode === "register" ? 8 : undefined}
 				/>
+				{turnstileSiteKey && (
+					<Turnstile
+						siteKey={turnstileSiteKey}
+						onToken={setTsToken}
+						resetSignal={tsReset}
+					/>
+				)}
 				{error && <p className="text-xs text-destructive">{error}</p>}
 				<Button
 					className="w-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 text-white hover:opacity-90"
 					type="submit"
-					disabled={pending}
+					disabled={emailButtonDisabled}
 				>
 					<Mail className="h-4 w-4" />
 					{pending ? "处理中…" : mode === "signin" ? "邮箱登录" : "注册并登录"}

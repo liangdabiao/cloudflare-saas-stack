@@ -14,6 +14,23 @@ const registerSchema = z.object({
 	password: z.string().min(8, "密码至少 8 位").max(100),
 });
 
+// Turnstile 人机验证:未配置 SECRET 时自动跳过(本地开发友好)。
+// 每个一次性 token 会被 siteverify 消费,提交失败后前端需 reset 重验。
+async function verifyTurnstile(
+	token: FormDataEntryValue | null,
+): Promise<string | null> {
+	const secret = process.env.TURNSTILE_SECRET_KEY;
+	if (!secret) return null; // not configured → skip
+	if (!token) return "请先完成人机验证";
+	const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+		method: "POST",
+		headers: { "content-type": "application/x-www-form-urlencoded" },
+		body: new URLSearchParams({ secret, response: String(token) }),
+	});
+	const data = (await res.json()) as { success?: boolean };
+	return data.success ? null : "人机验证未通过,请刷新重试";
+}
+
 export async function googleSignIn(): Promise<void> {
 	await signIn("google");
 }
@@ -25,6 +42,9 @@ export async function githubSignIn(): Promise<void> {
 export async function credentialsSignIn(
 	formData: FormData,
 ): Promise<{ error?: string }> {
+	const tsError = await verifyTurnstile(formData.get("turnstileToken"));
+	if (tsError) return { error: tsError };
+
 	try {
 		await signIn("credentials", {
 			email: formData.get("email"),
@@ -42,6 +62,9 @@ export async function credentialsSignIn(
 export async function registerAndSignIn(
 	formData: FormData,
 ): Promise<{ error?: string }> {
+	const tsError = await verifyTurnstile(formData.get("turnstileToken"));
+	if (tsError) return { error: tsError };
+
 	const parsed = registerSchema.safeParse({
 		name: formData.get("name"),
 		email: formData.get("email"),

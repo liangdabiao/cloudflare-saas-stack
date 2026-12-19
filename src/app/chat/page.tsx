@@ -17,11 +17,12 @@ export default async function ChatPage() {
 		const githubEnabled = Boolean(
 			process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET,
 		);
+		const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY || undefined;
 		return (
 			<div className="flex min-h-screen flex-col bg-background">
 				<SiteHeader />
 				<main className="flex flex-1 items-center justify-center px-4 py-10">
-					<LoginCard githubEnabled={githubEnabled} />
+					<LoginCard githubEnabled={githubEnabled} turnstileSiteKey={turnstileSiteKey} />
 				</main>
 			</div>
 		);
