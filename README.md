@@ -137,16 +137,63 @@ bun run dev                # http://localhost:8787
 | `agent-worker/.dev.vars`(本地) | `AUTH_SECRET` | 与根目录相同值 | ✅ |
 | `agent-worker/.dev.vars`(本地) | `ALLOW_DEV_AUTH=1` | 跳过验签(仅限本地调试) | ❌ |
 | Worker 生产环境(secret) | `AUTH_SECRET` / `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | 同本地 | ✅ |
-| Worker 生产环境(secret) | `AGENT_URL` | Agent Worker 生产地址(`https://xxx.workers.dev`) | ✅ |
+| Worker 生产环境(secret) | `AGENT_URL` | Agent Worker 生产地址(建议自定义域名,如 `https://agent-cf-stack.你的域名`) | ✅ |
+| Worker 生产环境(secret) | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | GitHub OAuth(**可选**,配置后登录页自动出现 GitHub 按钮) | ❌ |
 | 两处 `AUTH_SECRET` | 与对方相同值(⚠️ 主应用与 Agent Worker 必须一致,否则令牌验签失败) | ✅ |
 | `agent-worker/wrangler.jsonc` | `MODEL` | Workers AI 模型名,可随时改 | 默认已配 |
 
-### Google OAuth 配置要点
+## 登录与注册(核心功能)
+
+应用支持三种登录方式,全部在 `/chat` 的登录卡片中呈现:
+
+| 方式 | 前置配置 | 账户创建 |
+|---|---|---|
+| Google OAuth | 必需,见下方配置 | OAuth 授权后自动落库 |
+| GitHub OAuth | 可选——配置凭据后按钮**自动出现** | 同上 |
+| 邮箱 + 密码 | **零配置** | 登录卡片点「免费注册」,填昵称/邮箱/密码(≥8 位)即注册并自动登录 |
+
+> 下文把 `https://cf-stack.348349.xyz` 作为生产域名示例,**替换成你自己的域名**即可。
+
+### Google OAuth 配置
 
 1. [console.cloud.google.com](https://console.cloud.google.com/apis/credentials) 创建 OAuth 同意屏(External)→ 创建 OAuth 客户端(Web application)
-2. JavaScript origins 加 `http://localhost:3000` 和你的生产域名(如 `https://xxx.pages.dev`)
-3. Redirect URIs 加 `http://localhost:3000/api/auth/callback/google` 和 `https://xxx.pages.dev/api/auth/callback/google`
+2. **Authorized JavaScript origins** 加两条:
+   ```
+   http://localhost:3000
+   https://cf-stack.348349.xyz
+   ```
+3. **Authorized redirect URIs** 加两条:
+   ```
+   http://localhost:3000/api/auth/callback/google
+   https://cf-stack.348349.xyz/api/auth/callback/google
+   ```
 4. 测试阶段在 OAuth consent screen → Audience 把你的 Gmail 加为 Test user
+5. 把 Client ID / Secret 写入本地 `.dev.vars`,并设置为 Worker secret(见「部署上线」③)
+
+### GitHub OAuth 配置(可选)
+
+1. 打开 [github.com/settings/developers](https://github.com/settings/developers) → **OAuth Apps → New OAuth App**
+2. 填写:
+   - **Homepage URL**:`https://cf-stack.348349.xyz/`
+   - **Authorization callback URL**:`https://cf-stack.348349.xyz/api/auth/callback/github`
+3. 注册后 **Generate a new client secret**,得到 Client ID 与 Client Secret
+4. 设置 secrets(设置后登录页自动出现 GitHub 按钮):
+   ```bash
+   echo "<CLIENT_ID>"     | bunx wrangler secret put AUTH_GITHUB_ID
+   echo "<CLIENT_SECRET>" | bunx wrangler secret put AUTH_GITHUB_SECRET
+   ```
+5. 本地开发则写入根 `.dev.vars` 与 `.env.local`
+
+### 邮箱 + 密码说明
+
+- 注册即用,**暂无邮箱验证**(需要接入邮件服务后才可加验证/忘记密码流程)
+- 密码使用 **PBKDF2-SHA256 加盐哈希**(Web Crypto 实现,边缘兼容)存储,数据库只存哈希
+- 用户表通过迁移 0001 增加 `passwordHash` 列;OAuth 用户的该字段为空
+- 会话策略为 **JWT**(Auth.js 对凭据登录的硬性要求);OAuth 用户信息照常写入 D1
+
+### 常见错误:Error 400 redirect_uri_mismatch
+
+Google/GitHub 收到的回调地址必须与控制台登记的**完全一致**(协议 + 域名 + 路径)。绑定自定义域名后,务必把两个控制台的回调都换成**自定义域名版本**;localhost 条目保留供本地开发使用。
 
 ---
 
@@ -225,6 +272,8 @@ bunx wrangler d1 execute cloudflare-saas-stack-db --remote --file=drizzle/0000_s
 echo "<AUTH_SECRET>"   | bunx wrangler secret put AUTH_SECRET
 echo "<GOOGLE_ID>"     | bunx wrangler secret put AUTH_GOOGLE_ID
 echo "<GOOGLE_SECRET>" | bunx wrangler secret put AUTH_GOOGLE_SECRET
+echo "<GITHUB_ID>"     | bunx wrangler secret put AUTH_GITHUB_ID     # 可选:启用 GitHub 登录
+echo "<GITHUB_SECRET>" | bunx wrangler secret put AUTH_GITHUB_SECRET # 可选
 echo "<AgentWorkerURL>" | bunx wrangler secret put AGENT_URL
 
 # ④ 构建并部署(OpenNext:纯 next build + 官方适配器,无 vercel)
