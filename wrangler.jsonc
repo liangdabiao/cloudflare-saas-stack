@@ -17,8 +17,23 @@
     // Turnstile site key (public). When set together with the
     // TURNSTILE_SECRET_KEY secret, the email login/register form shows a
     // Turnstile widget and the server verifies every submission.
-    "TURNSTILE_SITE_KEY": ""
+    "TURNSTILE_SITE_KEY": "",
+    // mail provider for verification codes / password reset:
+    // "cloudflare" (send_email binding) | "resend" | "smtp"
+    "MAIL_PROVIDER": "cloudflare",
+    // sender address — must belong to a domain onboarded to Cloudflare Email
+    // Service, or match your Resend-verified domain
+    "MAIL_FROM": "no-reply@348349.xyz"
   },
+  // Cloudflare Email Service — outbound mail for verification/reset codes.
+  // Requires onboarding the domain in CF dashboard (SPF/DKIM).
+  // ⚠️ Free plan: can only send to account-verified addresses; set
+  // MAIL_PROVIDER=resend to reach arbitrary users on the free plan.
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DATABASE",

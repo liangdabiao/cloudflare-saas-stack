@@ -7,6 +7,7 @@ import { signIn } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { users } from "@/server/db/schema";
 import { hashPassword } from "@/lib/password";
+import { sendCode, verifyCode } from "@/server/verification";
 
 const registerSchema = z.object({
 	name: z.string().trim().min(1, "昵称不能为空").max(50),
@@ -45,6 +46,17 @@ export async function credentialsSignIn(
 	const tsError = await verifyTurnstile(formData.get("turnstileToken"));
 	if (tsError) return { error: tsError };
 
+	// 拦截未验证邮箱的账号,给出准确提示(Auth.js 只会返回笼统的凭证错误)
+	const email = String(formData.get("email") ?? "").trim().toLowerCase();
+	const [candidate] = await getDb()
+		.select({ passwordHash: users.passwordHash, emailVerified: users.emailVerified })
+		.from(users)
+		.where(eq(users.email, email))
+		.limit(1);
+	if (candidate?.passwordHash && !candidate.emailVerified) {
+		return { error: "邮箱尚未验证,请回到注册流程完成验证码校验" };
+	}
+
 	try {
 		await signIn("credentials", {
 			email: formData.get("email"),
@@ -59,9 +71,10 @@ export async function credentialsSignIn(
 	return {};
 }
 
-export async function registerAndSignIn(
+// 第一步:校验表单 + 创建账号(emailVerified=null)+ 发送验证码
+export async function startRegister(
 	formData: FormData,
-): Promise<{ error?: string }> {
+): Promise<{ error?: string; ok?: boolean; email?: string }> {
 	const tsError = await verifyTurnstile(formData.get("turnstileToken"));
 	if (tsError) return { error: tsError };
 
@@ -73,32 +86,73 @@ export async function registerAndSignIn(
 	if (!parsed.success) {
 		return { error: parsed.error.issues[0]?.message ?? "输入不合法" };
 	}
+	const { name, email, password } = parsed.data;
 
 	const db = getDb();
 	const [existing] = await db
-		.select({ id: users.id })
+		.select({
+			id: users.id,
+			passwordHash: users.passwordHash,
+			emailVerified: users.emailVerified,
+		})
 		.from(users)
-		.where(eq(users.email, parsed.data.email))
+		.where(eq(users.email, email))
 		.limit(1);
+
 	if (existing) {
-		return { error: "该邮箱已被注册,请直接登录" };
+		if (existing.emailVerified) {
+			return { error: "该邮箱已被注册,请直接登录" };
+		}
+		// 存在未验证的同邮箱账号:允许重走验证流程(覆盖资料与密码)
+		await db
+			.update(users)
+			.set({ name, passwordHash: await hashPassword(password) })
+			.where(eq(users.id, existing.id));
+	} else {
+		await db.insert(users).values({ name, email, passwordHash: await hashPassword(password) });
 	}
 
-	const passwordHash = await hashPassword(parsed.data.password);
-	await db.insert(users).values({
-		name: parsed.data.name,
-		email: parsed.data.email,
-		passwordHash,
-	});
+	const sendRes = await sendCode("register", email);
+	if (sendRes.error) return { error: sendRes.error };
+
+	return { ok: true, email };
+}
+
+// 重发验证码(不重复创建账号)
+export async function resendEmailCode(
+	formData: FormData,
+): Promise<{ error?: string; ok?: boolean }> {
+	const email = String(formData.get("email") ?? "").trim().toLowerCase();
+	if (!email) return { error: "缺少邮箱" };
+	const sendRes = await sendCode("register", email);
+	if (sendRes.error) return { error: sendRes.error };
+	return { ok: true };
+}
+
+// 第二步:验证码校验 + 标记已验证 + 自动登录
+export async function verifyRegisterCode(
+	formData: FormData,
+): Promise<{ error?: string }> {
+	const email = String(formData.get("email") ?? "").trim().toLowerCase();
+	const password = String(formData.get("password") ?? "");
+	const code = String(formData.get("code") ?? "");
+	if (!email || !password || !code) return { error: "参数不完整" };
+
+	const check = await verifyCode("register", email, code);
+	if (!check.ok) return { error: "验证码错误或已过期" };
+
+	const db = getDb();
+	await db
+		.update(users)
+		.set({ emailVerified: new Date() })
+		.where(eq(users.email, email));
 
 	try {
-		await signIn("credentials", {
-			email: parsed.data.email,
-			password: parsed.data.password,
-			redirectTo: "/chat",
-		});
+		await signIn("credentials", { email, password, redirectTo: "/chat" });
 	} catch (e) {
-		if (e instanceof AuthError) return { error: "注册成功,但自动登录失败,请手动登录" };
+		if (e instanceof AuthError) {
+			return { error: "验证成功,但自动登录失败,请手动登录" };
+		}
 		throw e;
 	}
 	return {};

@@ -1,4 +1,5 @@
 import { drizzle } from "drizzle-orm/d1";
+import type { D1Database } from "@cloudflare/workers-types/2023-07-01";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import * as schema from "./schema";
 
@@ -6,6 +7,8 @@ import * as schema from "./schema";
 // - deployed worker: bindings live on process.env (OpenNext injects them)
 // - `next dev`: bindings come from the OpenNext dev proxy
 export function getDb() {
-  const env = getCloudflareContext().env;
+  // cast: OpenNext's context typing and the generated CloudflareEnv don't
+  // merge cleanly, but DATABASE is always present at runtime
+  const env = getCloudflareContext().env as unknown as { DATABASE: D1Database };
   return drizzle(env.DATABASE, { schema, logger: true });
 }

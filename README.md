@@ -243,6 +243,35 @@ Google/GitHub 收到的回调地址必须与控制台登记的**完全一致**(�
 
 ---
 
+## 邮件服务(验证码/忘记密码)
+
+邮箱注册需要**验证码**(15 分钟有效),忘记密码通过**邮箱验证码重置**。发信由 `MailProvider` 抽象层实现,`MAIL_PROVIDER` 环境变量切换:
+
+| MAIL_PROVIDER | 实现 | 发任意用户 | 费用 |
+|---|---|---|---|
+| `cloudflare`(默认) | send_email 绑定(Cloudflare Email Service) | ⚠️ 免费计划仅能发**自己账户验证过的地址**;发任意用户需 Workers Paid($5/月,3000 封) | Workers Paid 内含 |
+| `resend` | Resend HTTP API | ✅ 任意地址 | 免费档 3000 封/月 |
+| `smtp` | nodemailer(⚠️ 实验性,Workers 原生 TCP 受限) | ✅ | 按你的 SMTP 服务 |
+
+**相关环境变量:**
+
+| 变量 | 说明 |
+|---|---|
+| `MAIL_PROVIDER` | `cloudflare` / `resend` / `smtp` |
+| `MAIL_FROM` | 发件地址(需属于已接入 Email Service 的域名,或 Resend 验证域名) |
+| `MAIL_RESEND_API_KEY`(secret) | MAIL_PROVIDER=resend 时必填 |
+| `MAIL_SMTP_HOST/PORT/USER/PASS/SECURE`(secret) | MAIL_PROVIDER=smtp 时必填 |
+
+**流程说明:**
+
+- **注册**:表单 → 邮箱收 6 位验证码(60 秒防重发)→ 验证通过标记 `emailVerified` 并自动登录;未验证的账号无法登录,会收到明确提示
+- **忘记密码**:`/forgot-password` 输入邮箱 → 收验证码 → 设置新密码 → 自动登录
+- 验证码存储复用 NextAuth 的 `verificationToken` 表(存哈希,一次性,单次校验后即销毁)
+
+**Cloudflare Email 接入步骤**(使用默认 provider 时):CF 控制台 → Email Service → Onboard Domain(你的域名)→ 添加 SPF/DKIM 记录 → 在 `wrangler.jsonc` 保留 `send_email` 绑定。免费计划请先在 Email Routing → Destination Addresses 验证你的收件地址。
+
+---
+
 ## 数据库管理
 
 数据库为 Cloudflare D1(Serverless SQLite),schema 定义在 [`src/server/db/schema.ts`](src/server/db/schema.ts)(users / accounts / sessions / verificationTokens / authenticators 五张表)。
