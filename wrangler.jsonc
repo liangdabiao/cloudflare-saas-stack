@@ -20,10 +20,11 @@
     "TURNSTILE_SITE_KEY": "",
     // mail provider for verification codes / password reset:
     // "cloudflare" (send_email binding) | "resend" | "smtp"
-    "MAIL_PROVIDER": "cloudflare",
-    // sender address — must belong to a domain onboarded to Cloudflare Email
-    // Service, or match your Resend-verified domain
-    "MAIL_FROM": "no-reply@348349.xyz"
+    "MAIL_PROVIDER": "resend",
+    // ⚠️ until 348349.xyz is verified in the Resend dashboard, only
+    // onboarding@resend.dev works (and only to the account owner's inbox).
+    // After domain verification switch to e.g. "no-reply@348349.xyz".
+    "MAIL_FROM": "onboarding@resend.dev"
   },
   // Cloudflare Email Service — outbound mail for verification/reset codes.
   // Requires onboarding the domain in CF dashboard (SPF/DKIM).
