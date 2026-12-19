@@ -1,6 +1,13 @@
 # Agent 整合工作计划(方案 A:独立 Agent Worker)
 
-> 状态:执行中 | 创建:2026-12-19
+> 状态:✅ **已完成并上线** | 创建:2026-12-19
+
+> ## 迁移完成公告(2026-12-19 追加)
+> 执行过程中发现 **next-on-pages 与 Next 15.5 根本不兼容**(Next 15 的构建清单移除了边缘函数标记,vercel CLI 37~47 全部编译出转换器拒绝的 nodejs 函数)。经用户确认,部署方案已整体迁移到 **@opennextjs/cloudflare(OpenNext)→ Cloudflare Workers**:
+> - 构建/部署:纯 `next build` + 官方适配器,**完全没有 vercel**,Windows 本地约 2 分钟稳定出产物
+> - 部署命令:`bun run deploy`(脚本见 package.json)
+> - 载体:Workers + 静态资产(免费额度与 Pages 一致),线上地址 https://cloudflare-saas-stack.497070928.workers.dev
+> - 文中所有 Pages / next-on-pages / vercel 相关段落均为历史记录,以本公告为准
 > 目标:在本 SaaS 模板上集成 Cloudflare Agents SDK 聊天 Agent,每登录用户拥有一个持久化个人 Agent,**全链路运行在 Cloudflare 免费计划上**。
 
 ---
