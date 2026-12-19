@@ -4,6 +4,13 @@
   "main": "src/server.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  // custom domain — avoids workers.dev reachability issues (CN networks)
+  "routes": [
+    {
+      "pattern": "agent-cf-stack.348349.xyz",
+      "custom_domain": true
+    }
+  ],
   // Workers AI — no API key needed, free tier: 10,000 Neurons/day
   "ai": {
     "binding": "AI"
