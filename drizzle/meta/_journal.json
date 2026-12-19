@@ -8,6 +8,13 @@
       "when": 1725503601816,
       "tag": "0000_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797660081762,
+      "tag": "0001_pretty_bushwacker",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,8 @@ export const users = sqliteTable("user", {
   email: text("email").unique(),
   emailVerified: integer("emailVerified", { mode: "timestamp_ms" }),
   image: text("image"),
+  // email+password sign-in (nullable — OAuth users have none)
+  passwordHash: text("passwordHash"),
 })
  
 export const accounts = sqliteTable(

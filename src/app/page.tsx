@@ -9,7 +9,7 @@ import {
 	ShieldCheck,
 	Sparkles,
 } from "lucide-react";
-import { auth, signIn, signOut } from "@/server/auth";
+import { auth } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { users } from "@/server/db/schema";
 import { SiteHeader } from "@/components/site-header";
@@ -63,11 +63,6 @@ export default async function Page() {
 		.select({ count: sql<number>`count(*)`.mapWith(Number) })
 		.from(users);
 
-	async function handleSignIn() {
-		"use server";
-		await signIn("google");
-	}
-
 	return (
 		<div className="flex min-h-screen flex-col bg-background">
 			<SiteHeader />
@@ -97,15 +92,16 @@ export default async function Page() {
 							人工审批,数据安全保存在你自己的 Cloudflare D1 数据库中。
 						</p>
 						<div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-							<form action={handleSignIn}>
-								<Button
-									size="lg"
-									className="bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-lg shadow-violet-500/25 hover:opacity-90"
-								>
+							<Button
+								size="lg"
+								asChild
+								className="bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-lg shadow-violet-500/25 hover:opacity-90"
+							>
+								<a href="/chat">
 									<Sparkles className="h-4 w-4" />
-									使用 Google 开始
-								</Button>
-							</form>
+									立即开始
+								</a>
+							</Button>
 							<Button size="lg" variant="outline" asChild>
 								<a href="#features">了解功能</a>
 							</Button>
