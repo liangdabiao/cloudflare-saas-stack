@@ -26,8 +26,9 @@
     }
   ],
   "vars": {
-    // Swap to "@cf/zai-org/glm-4.7-flash" for cheaper Neuron consumption
-    "MODEL": "@cf/meta/llama-4-scout-17b-16e-instruct"
+    // llama-4-scout showed per-token duplication on Workers AI streaming;
+    // glm-4.7-flash is also ~5x cheaper on Neurons
+    "MODEL": "@cf/zai-org/glm-4.7-flash"
   },
   "observability": {
     "enabled": true
