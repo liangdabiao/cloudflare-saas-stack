@@ -4,6 +4,7 @@ import { getDb } from "@/server/db";
 import { accounts, chatUsage, users } from "@/server/db/schema";
 import { getPointsConfig, listRecentLedger } from "@/server/points";
 import { SiteHeader } from "@/components/site-header";
+import { logoutAction } from "@/app/chat/actions";
 import { AdjustPointsCard, PointsAdminCard } from "./points-admin";
 
 // request-dependent (session + D1) — never prerender at build time
@@ -66,6 +67,7 @@ export default async function AdminPage() {
 			<SiteHeader
 				user={{ name: session.user.name, email: session.user.email }}
 				isAdmin
+				logoutAction={logoutAction}
 			/>
 			<main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
 				<h1 className="text-2xl font-bold tracking-tight">管理后台</h1>

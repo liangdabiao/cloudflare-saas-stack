@@ -4,6 +4,7 @@ import { getDb } from "@/server/db";
 import { chatUsage, users } from "@/server/db/schema";
 import { signAgentToken } from "@/lib/agent-token";
 import { SiteHeader } from "@/components/site-header";
+import { logoutAction } from "./actions";
 import { LoginCard } from "./login-card";
 import { ChatClient } from "./chat-client";
 
@@ -69,7 +70,11 @@ export default async function ChatPage() {
 
 	return (
 		<div className="flex h-screen flex-col bg-background">
-			<SiteHeader user={{ name: user?.name, email: session.user.email }} isAdmin={isAdmin} />
+			<SiteHeader
+				user={{ name: user?.name, email: session.user.email }}
+				isAdmin={isAdmin}
+				logoutAction={logoutAction}
+			/>
 			<ChatClient
 				userId={userId}
 				userName={user?.name ?? session.user.email ?? "friend"}

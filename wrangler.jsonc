@@ -10,6 +10,11 @@
     "binding": "ASSETS"
   },
   "vars": {
+    // Auth.js v5 baseURL:必须显式指定,否则 RSC auth() 合成 http URL 导致
+    // cookie 名(__Secure- 前缀)与 handler 写入的不一致 → 会话永远读不到
+    "AUTH_URL": "https://cf-stack.348349.xyz",
+    // 邮箱验证码开关:"true" 才强制验证。邮件未就绪期间 "false"=注册即已验证
+    "REQUIRE_EMAIL_VERIFICATION": "false",
     // daily per-user chat quota shown in UI; enforced by the agent worker
     "QUOTA_DAILY": "50",
     // comma-separated emails granted access to /admin (empty = no admins)
@@ -20,8 +25,9 @@
     "TURNSTILE_SITE_KEY": "",
     // mail provider for verification codes / password reset:
     // "cloudflare" (send_email binding) | "resend" | "smtp"
-    "MAIL_PROVIDER": "resend",
-    // 348349.xyz is verified in Resend (sending confirmed via API test)
+    // 邮件:cloudflare = Cloudflare Email Service(send_email 绑定)。
+    // Workers 禁 25/465/587 端口,SMTP 不可用;免费版仅能发已验证收件地址
+    "MAIL_PROVIDER": "cloudflare",
     "MAIL_FROM": "no-reply@348349.xyz"
   },
   // Cloudflare Email Service — outbound mail for verification/reset codes.
