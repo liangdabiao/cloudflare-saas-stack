@@ -26,6 +26,9 @@ export function SiteHeader({ user, logoutAction, isAdmin }: SiteHeaderProps) {
 					<Link href="/#features" className="transition-colors hover:text-foreground">
 						功能
 					</Link>
+					<Link href="/docs" className="transition-colors hover:text-foreground">
+						模板文档
+					</Link>
 					<Link href="/chat" className="transition-colors hover:text-foreground">
 						AI 聊天
 					</Link>
@@ -49,7 +52,7 @@ export function SiteHeader({ user, logoutAction, isAdmin }: SiteHeaderProps) {
 						rel="noreferrer"
 						className="transition-colors hover:text-foreground"
 					>
-						GitHub
+						GitHub 源码
 					</a>
 				</nav>
 

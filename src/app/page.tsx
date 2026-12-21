@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { sql } from "drizzle-orm";
 import {
+	BookOpen,
 	Bot,
 	Globe,
 	MemoryStick,
 	MessageSquare,
+	Rocket,
 	ShieldCheck,
 	Sparkles,
 } from "lucide-react";
@@ -14,6 +15,7 @@ import { getDb } from "@/server/db";
 import { users } from "@/server/db/schema";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
+import { logoutAction } from "./chat/actions";
 
 // request-dependent (session + D1) — never prerender at build time
 export const dynamic = "force-dynamic";
@@ -53,11 +55,12 @@ const features = [
 
 export default async function Page() {
 	const session = await auth();
+	const user = session?.user ?? null;
 
-	// 已登录用户直接进入工作台
-	if (session?.user) {
-		redirect("/chat");
-	}
+	// 首页永远展示介绍(不强制跳转 /chat):登录用户按钮变为「进入工作台」。
+	// 本站同时是 cloudflare-saas-stack 开源模板的在线示例。
+	const loggedIn = Boolean(user);
+	const isAdmin = isAdminEmail(user?.email);
 
 	const userCount = await getDb()
 		.select({ count: sql<number>`count(*)`.mapWith(Number) })
@@ -65,7 +68,11 @@ export default async function Page() {
 
 	return (
 		<div className="flex min-h-screen flex-col bg-background">
-			<SiteHeader />
+			<SiteHeader
+				user={loggedIn && user ? { name: user.name, email: user.email } : null}
+				isAdmin={isAdmin}
+				logoutAction={logoutAction}
+			/>
 
 			{/* Hero */}
 			<main className="flex-1">
@@ -99,7 +106,13 @@ export default async function Page() {
 							>
 								<a href="/chat">
 									<Sparkles className="h-4 w-4" />
-									立即开始
+									{loggedIn ? "进入工作台" : "立即开始"}
+								</a>
+							</Button>
+							<Button size="lg" variant="outline" asChild>
+								<a href="/docs">
+									<BookOpen className="h-4 w-4" />
+									模板文档
 								</a>
 							</Button>
 							<Button size="lg" variant="outline" asChild>
@@ -107,7 +120,9 @@ export default async function Page() {
 							</Button>
 						</div>
 						<p className="mt-4 text-xs text-muted-foreground">
-							免费计划即可运行 · 无需信用卡
+							{loggedIn
+								? `欢迎回来,${user?.name ?? "朋友"} · 今日额度可在工作台顶栏查看`
+								: "免费计划即可运行 · 无需信用卡 · 开源模板可一键自建"}
 						</p>
 					</div>
 				</section>
@@ -154,28 +169,109 @@ export default async function Page() {
 							</div>
 						))}
 					</div>
-				</section>
-			</main>
+					</section>
 
-			{/* Footer */}
-			<footer className="border-t border-border/60 py-8">
-				<div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-sm text-muted-foreground sm:flex-row">
-					<span>© 2026 Cloudflare SaaS Stack</span>
-					<div className="flex gap-4">
-						<a
-							href="https://github.com/liangdabiao/cloudflare-saas-stack"
-							target="_blank"
-							rel="noreferrer"
-							className="transition-colors hover:text-foreground"
-						>
-							GitHub
-						</a>
-						<Link href="/chat" className="transition-colors hover:text-foreground">
-							AI 聊天
-						</Link>
+					{/* 开源模板 cloudflare-saas-stack */}
+					<section id="template" className="border-t border-border/60 bg-muted/40">
+						<div className="mx-auto max-w-6xl px-4 py-24">
+							<div className="mx-auto max-w-2xl text-center">
+								<h2 className="text-3xl font-bold tracking-tight">
+									开源模板:cloudflare-saas-stack
+								</h2>
+								<p className="mt-3 text-muted-foreground">
+									本站就是它跑出来的在线示例。克隆仓库、填上自己的密钥,
+									就能在 Cloudflare 免费计划上搭建属于你自己的 AI SaaS。
+								</p>
+							</div>
+							<div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-3">
+								<Link
+									href="/docs"
+									className="group rounded-xl border border-border/60 bg-card p-6 transition-all hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-lg hover:shadow-violet-500/10"
+								>
+									<div className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300">
+										<BookOpen className="h-5 w-5" />
+									</div>
+									<h3 className="mt-4 font-semibold">模板总览</h3>
+									<p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+										这是什么、包含哪些功能模块、用到了哪些 Cloudflare 产品。
+									</p>
+								</Link>
+								<Link
+									href="/docs/architecture"
+									className="group rounded-xl border border-border/60 bg-card p-6 transition-all hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-lg hover:shadow-violet-500/10"
+								>
+									<div className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300">
+										<Bot className="h-5 w-5" />
+									</div>
+									<h3 className="mt-4 font-semibold">架构与核心流程</h3>
+									<p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+										双 Worker 架构、每用户一个 Durable Object、HMAC 身份桥与一次聊天请求的完整链路。
+									</p>
+								</Link>
+								<Link
+									href="/docs/quickstart"
+									className="group rounded-xl border border-border/60 bg-card p-6 transition-all hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-lg hover:shadow-violet-500/10"
+								>
+									<div className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300">
+										<Rocket className="h-5 w-5" />
+									</div>
+									<h3 className="mt-4 font-semibold">快速开始</h3>
+									<p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+										从 fork 仓库到双 Worker 上线、自定义域名与 OAuth 回调的完整步骤。
+									</p>
+								</Link>
+							</div>
+							<div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+								<Button
+									asChild
+									className="bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-lg shadow-violet-500/25 hover:opacity-90"
+								>
+									<a href="/docs">查看模板文档</a>
+								</Button>
+								<Button variant="outline" asChild>
+									<a
+										href="https://github.com/liangdabiao/cloudflare-saas-stack"
+										target="_blank"
+										rel="noreferrer"
+									>
+										GitHub 仓库
+									</a>
+								</Button>
+							</div>
+						</div>
+					</section>
+				</main>
+
+				{/* Footer */}
+				<footer className="border-t border-border/60 py-8">
+					<div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-sm text-muted-foreground sm:flex-row">
+						<span>© 2026 Cloudflare SaaS Stack</span>
+						<div className="flex gap-4">
+							<Link href="/docs" className="transition-colors hover:text-foreground">
+								模板文档
+							</Link>
+							<a
+								href="https://github.com/liangdabiao/cloudflare-saas-stack"
+								target="_blank"
+								rel="noreferrer"
+								className="transition-colors hover:text-foreground"
+							>
+								GitHub
+							</a>
+							<Link href="/chat" className="transition-colors hover:text-foreground">
+								AI 聊天
+							</Link>
+						</div>
 					</div>
-				</div>
-			</footer>
-		</div>
-	);
+				</footer>
+			</div>
+		);
+}
+
+function isAdminEmail(email?: string | null): boolean {
+	const list = (process.env.ADMIN_EMAILS ?? "")
+		.split(",")
+		.map((e) => e.trim().toLowerCase())
+		.filter(Boolean);
+	return Boolean(email) && list.includes(email!.toLowerCase());
 }
