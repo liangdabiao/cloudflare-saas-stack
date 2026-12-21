@@ -14,7 +14,7 @@ export function encodeHeader(value: string): string {
 
 // 发件人显示名:Resend 审核要求不得使用他人品牌(原 "Cloudflare SaaS Stack"
 // 被拒)。可用 env MAIL_FROM_NAME 覆盖,默认为本产品名。
-const SENDER_NAME = process.env.MAIL_FROM_NAME ?? "AI 助手";
+const SENDER_NAME = process.env.MAIL_FROM_NAME ?? "348349 AI 助手";
 
 export function buildMime(options: {
 	from: string;

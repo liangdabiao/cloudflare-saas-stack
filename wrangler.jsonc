@@ -30,7 +30,8 @@
     // 邮件:cloudflare = Cloudflare Email Service(send_email 绑定)。
     // Workers 禁 25/465/587 端口,SMTP 不可用;免费版仅能发已验证收件地址
     "MAIL_PROVIDER": "cloudflare",
-    "MAIL_FROM": "no-reply@348349.xyz"
+    "MAIL_FROM": "no-reply@348349.xyz",
+    "MAIL_FROM_NAME": "348349 AI 助手"
   },
   // Cloudflare Email Service — outbound mail for verification/reset codes.
   // Requires onboarding the domain in CF dashboard (SPF/DKIM).
