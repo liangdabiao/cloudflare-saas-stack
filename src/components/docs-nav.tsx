@@ -8,6 +8,7 @@ const ITEMS = [
 	{ href: "/docs/architecture", label: "架构与核心流程" },
 	{ href: "/docs/quickstart", label: "快速开始" },
 	{ href: "/docs/customize", label: "二次开发" },
+	{ href: "/docs/agent", label: "Agent 制作入门" },
 ];
 
 /** 模板文档侧边导航(高亮当前页) */
@@ -31,14 +32,24 @@ export function DocsNav() {
 					</Link>
 				);
 			})}
-			<a
-				href="https://github.com/liangdabiao/cloudflare-saas-stack"
-				target="_blank"
-				rel="noreferrer"
-				className="mt-2 rounded-lg px-3 py-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-			>
-				GitHub 仓库 ↗
-			</a>
+			<div className="mt-2 border-t border-border/60 pt-2">
+				<a
+					href="https://github.com/liangdabiao/cloudflare-saas-stack"
+					target="_blank"
+					rel="noreferrer"
+					className="block rounded-lg px-3 py-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+				>
+					cloudflare-saas-stack 仓库 ↗
+				</a>
+				<a
+					href="https://github.com/liangdabiao/cloudflare-agent"
+					target="_blank"
+					rel="noreferrer"
+					className="block rounded-lg px-3 py-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+				>
+					cloudflare-agent 仓库 ↗
+				</a>
+			</div>
 		</nav>
 	);
 }

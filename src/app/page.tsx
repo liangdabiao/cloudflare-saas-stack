@@ -183,7 +183,7 @@ export default async function Page() {
 									就能在 Cloudflare 免费计划上搭建属于你自己的 AI SaaS。
 								</p>
 							</div>
-							<div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-3">
+							<div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
 								<Link
 									href="/docs"
 									className="group rounded-xl border border-border/60 bg-card p-6 transition-all hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-lg hover:shadow-violet-500/10"
@@ -220,6 +220,18 @@ export default async function Page() {
 										从 fork 仓库到双 Worker 上线、自定义域名与 OAuth 回调的完整步骤。
 									</p>
 								</Link>
+								<Link
+									href="/docs/agent"
+									className="group rounded-xl border border-border/60 bg-card p-6 transition-all hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-lg hover:shadow-violet-500/10"
+								>
+									<div className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300">
+										<Bot className="h-5 w-5" />
+									</div>
+									<h3 className="mt-4 font-semibold">Agent 制作入门</h3>
+									<p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+										配套项目 cloudflare-agent:七个可运行 Agent 案例(chat / voice / email / browser / slack / rag / opc)。
+									</p>
+								</Link>
 							</div>
 							<div className="mt-10 flex flex-wrap items-center justify-center gap-3">
 								<Button
@@ -234,7 +246,16 @@ export default async function Page() {
 										target="_blank"
 										rel="noreferrer"
 									>
-										GitHub 仓库
+										cloudflare-saas-stack 仓库
+									</a>
+								</Button>
+								<Button variant="outline" asChild>
+									<a
+										href="https://github.com/liangdabiao/cloudflare-agent"
+										target="_blank"
+										rel="noreferrer"
+									>
+										cloudflare-agent 仓库
 									</a>
 								</Button>
 							</div>

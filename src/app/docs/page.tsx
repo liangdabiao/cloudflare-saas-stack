@@ -209,9 +209,34 @@ export default function DocsOverviewPage() {
 				</div>
 			</section>
 
+			<section className="rounded-xl border border-border/60 bg-card p-5">
+				<h2 className="text-xl font-bold tracking-tight">配套开源项目:cloudflare-agent</h2>
+				<p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+					cloudflare-saas-stack 解决「怎样做一个 AI SaaS」;配套的{" "}
+					<a
+						href="https://github.com/liangdabiao/cloudflare-agent"
+						target="_blank"
+						rel="noreferrer"
+						className="font-medium text-violet-600 hover:underline dark:text-violet-300"
+					>
+						cloudflare-agent
+					</a>{" "}
+					解决「怎样做一个 Agent」:七个可运行的 Agent 案例(chat / voice / email / browser / slack /
+					rag / opc),全部免费计划实测部署,附 18 条真实踩坑记录。
+				</p>
+				<div className="mt-3 text-sm">
+					<Link
+						href="/docs/agent"
+						className="font-medium text-violet-600 hover:underline dark:text-violet-300"
+					>
+						查看 Agent 制作入门 →
+					</Link>
+				</div>
+			</section>
+
 			<section>
 				<h2 className="text-2xl font-bold tracking-tight">继续阅读</h2>
-				<div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+				<div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 					<Link
 						href="/docs/architecture"
 						className="group rounded-xl border border-border/60 bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-violet-500/40"
@@ -243,6 +268,18 @@ export default function DocsOverviewPage() {
 						<h3 className="font-semibold">二次开发</h3>
 						<p className="mt-2 text-xs leading-relaxed text-muted-foreground">
 							怎么换成你自己的业务:改 Agent 工具与系统提示、换模型、改积分规则、替换品牌。
+						</p>
+						<span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-violet-600 dark:text-violet-300">
+							查看 <ArrowRight className="h-3.5 w-3.5" />
+						</span>
+					</Link>
+					<Link
+						href="/docs/agent"
+						className="group rounded-xl border border-border/60 bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-violet-500/40"
+					>
+						<h3 className="font-semibold">Agent 制作入门</h3>
+						<p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+							配套项目 cloudflare-agent:七个可运行 Agent 案例 + Free 计划实测踩坑。
 						</p>
 						<span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-violet-600 dark:text-violet-300">
 							查看 <ArrowRight className="h-3.5 w-3.5" />
