@@ -212,9 +212,9 @@ export function LoginCard({ githubEnabled, turnstileSiteKey }: LoginCardProps) {
 							验证码已发送至 <span className="font-medium text-foreground">{regEmail}</span>
 							,15 分钟内有效。
 						</>
-					) : (
-						"注册后即可使用 AI 几何画板,支持导出 .ggb / TikZ。"
-					)}
+						) : (
+							"注册后即可使用专属 AI Agent:流式对话、工具调用、持久记忆。"
+						)}
 				</p>
 			</div>
 
