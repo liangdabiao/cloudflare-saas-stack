@@ -27,9 +27,9 @@
     "TURNSTILE_SITE_KEY": "0x4AAAAAAG3j_wnXIAnrWkhS",
     // mail provider for verification codes / password reset:
     // "cloudflare" (send_email binding) | "resend" | "smtp"
-    // 邮件:cloudflare = Cloudflare Email Service(send_email 绑定)。
-    // Workers 禁 25/465/587 端口,SMTP 不可用;免费版仅能发已验证收件地址
-    "MAIL_PROVIDER": "cloudflare",
+    // 生产用 resend:可发任意收件人(CF Email 免费版仅能发已验证收件地址)。
+    // 发件显示名用中性名「348349 AI 助手」,不含第三方品牌(Resend 审核要求)
+    "MAIL_PROVIDER": "resend",
     "MAIL_FROM": "no-reply@348349.xyz",
     "MAIL_FROM_NAME": "348349 AI 助手"
   },
