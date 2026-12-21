@@ -53,6 +53,12 @@ function init() {
 				const ok = await verifyPassword(password, user.passwordHash);
 				console.log("[auth] authorize password ok:", ok);
 				if (!ok) return null;
+				// 未验证邮箱(REQUIRE_EMAIL_VERIFICATION=true 时注册的账号)
+				// 不允许密码登录;须先完成注册流程的邮箱验证码校验
+				if (!user.emailVerified) {
+					console.log("[auth] email not verified:", email);
+					return null;
+				}
 
 				return {
 					id: user.id,

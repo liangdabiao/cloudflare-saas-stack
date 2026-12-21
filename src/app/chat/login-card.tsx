@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+	precheckLogin,
 	resendEmailCode,
 	startRegister,
 	turnstileGate,
@@ -125,6 +126,14 @@ export function LoginCard({ githubEnabled, turnstileSiteKey }: LoginCardProps) {
 				}
 				router.push("/chat");
 				router.refresh();
+				return;
+			}
+
+			// 未验证邮箱的账号:登录前预检给出明确提示
+			const pre = await precheckLogin(String(formData.get("email") ?? ""));
+			if (pre.error) {
+				setError(pre.error);
+				setPending(false);
 				return;
 			}
 

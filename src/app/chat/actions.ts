@@ -140,6 +140,26 @@ export async function startRegister(
 }
 
 // 重发验证码(不重复创建账号)
+// 登录前预检:未验证邮箱的账号给出明确提示(Auth.js 对凭证失败只返回笼统错误)。
+// 旧版在 server action 的 signIn 前做过这道拦截,改 HTTP 登录端点后需补回。
+export async function precheckLogin(
+	email: string,
+): Promise<{ error?: string }> {
+	const normalized = email.trim().toLowerCase();
+	if (!normalized) return {};
+	const [candidate] = await getDb()
+		.select({ passwordHash: users.passwordHash, emailVerified: users.emailVerified })
+		.from(users)
+		.where(eq(users.email, normalized))
+		.limit(1);
+	if (candidate?.passwordHash && !candidate.emailVerified) {
+		return {
+			error: "邮箱尚未完成验证,请点「免费注册」重新提交同一邮箱,用邮件里的验证码完成验证",
+		};
+	}
+	return {};
+}
+
 export async function resendEmailCode(
 	formData: FormData,
 ): Promise<{ error?: string; ok?: boolean }> {

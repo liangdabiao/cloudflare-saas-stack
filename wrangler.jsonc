@@ -13,8 +13,8 @@
     // Auth.js v5 baseURL:必须显式指定,否则 RSC auth() 合成 http URL 导致
     // cookie 名(__Secure- 前缀)与 handler 写入的不一致 → 会话永远读不到
     "AUTH_URL": "https://cf-stack.348349.xyz",
-    // 邮箱验证码开关:"true" 才强制验证。邮件未就绪期间 "false"=注册即已验证
-    "REQUIRE_EMAIL_VERIFICATION": "false",
+    // 邮箱验证码开关:true = 注册必须完成邮箱验证码验证(Resend 发信已就绪)
+    "REQUIRE_EMAIL_VERIFICATION": "true",
     // daily per-user chat quota shown in UI; enforced by the agent worker
     "QUOTA_DAILY": "50",
     // comma-separated emails granted access to /admin (empty = no admins)
